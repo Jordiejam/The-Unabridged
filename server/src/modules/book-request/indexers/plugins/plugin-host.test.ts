@@ -562,6 +562,51 @@ describe('PluginIndexerAdapter', () => {
       ).rejects.toThrow(/too large/);
     });
 
+    describe('fetching the picked release', () => {
+      const INFO_HASH = 'a'.repeat(40);
+      const MAGNET = `magnet:?xt=urn:btih:${INFO_HASH}&dn=Dune`;
+      const release = { indexerId: 4, guid: 'g', title: 't', sizeBytes: null, seeders: null, leechers: null };
+
+      function fetchReturning(value: unknown) {
+        const { adapter } = makeAdapter({ fetchTorrentFile: (() => Promise.resolve(value)) as IndexerPlugin['fetchTorrentFile'] });
+        return adapter.fetchTorrentFile!(release, config());
+      }
+
+      it('passes a magnet through', async () => {
+        await expect(fetchReturning({ magnet: ` ${MAGNET}\n` })).resolves.toEqual({ magnet: MAGNET });
+      });
+
+      it.each([
+        ['another scheme', 'https://tracker.example.com/1.torrent', /not a magnet link/],
+        ['no infohash', 'magnet:?dn=Dune', /no BitTorrent v1 infohash/],
+        ['a malformed infohash', 'magnet:?xt=urn:btih:nope', /no BitTorrent v1 infohash/],
+        ['more than a link holds', `${MAGNET}&tr=${'x'.repeat(4_000)}`, /too long/],
+      ])('refuses a magnet with %s as an indexer failure', async (_label, magnet, message) => {
+        const failure = await fetchReturning({ magnet }).catch((error: unknown) => error);
+
+        expect(failure).toBeInstanceOf(IndexerSearchException);
+        expect(failure).toMatchObject({ failure: 'error', message: expect.stringMatching(message) });
+        expect((failure as Error).message).toContain('Example Tracker');
+      });
+
+      it.each([undefined, null, MAGNET, {}, { magnet: 7 }, [1, 2, 3]])('refuses %j, which is neither a file nor a magnet', async (value) => {
+        const failure = await fetchReturning(value).catch((error: unknown) => error);
+
+        expect(failure).toBeInstanceOf(IndexerSearchException);
+        expect(failure).toMatchObject({ failure: 'error', message: 'Example Tracker returned neither a .torrent file nor a magnet link' });
+      });
+
+      it.each([
+        ['a Uint8Array', new Uint8Array([1, 2, 3])],
+        ['a bare ArrayBuffer', new Uint8Array([1, 2, 3]).buffer],
+      ])('returns .torrent bytes from %s as a Buffer', async (_label, bytes) => {
+        const fetched = await fetchReturning(bytes);
+
+        expect(Buffer.isBuffer(fetched)).toBe(true);
+        expect(fetched).toEqual(Buffer.from([1, 2, 3]));
+      });
+    });
+
     /**
      * `redirect: 'follow'` checks the URL the plugin named and nothing after it, so the hops are
      * taken here instead: the guarantee the host makes is about every address, not the first one.
