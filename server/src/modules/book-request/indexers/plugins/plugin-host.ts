@@ -19,7 +19,7 @@ import { withDeadline } from '../../../../common/utils/with-deadline.utils';
 import { ensureSafeUrl, RemoteHostResolutionException } from '../../../../common/utils/ssrf.utils';
 import { sniffImageType } from '../../../metadata-http-provider/http-provider.client';
 import { buildSearchText } from '../search-text';
-import { MAX_TORRENT_FILE_BYTES } from '../../fulfillment/torrent.utils';
+import { infoHashFromMagnet, MAX_TORRENT_FILE_BYTES } from '../../fulfillment/torrent.utils';
 import type { IndexerCredentialStore } from '../indexer-credential-store';
 import {
   IndexerSearchException,
@@ -30,6 +30,7 @@ import {
   type ReleaseSeriesEntry,
   type ReleaseQuery,
   type ResolvedIndexerConfig,
+  type TorrentFetchResult,
 } from '../indexer-adapter';
 import { normalizeProviderSeedRatio, normalizeProviderSeedTimeMinutes } from '../seed-goal.utils';
 
@@ -135,15 +136,11 @@ export class PluginIndexerAdapter implements IndexerAdapter {
 
   get fetchTorrentFile() {
     if (!this.plugin.fetchTorrentFile) return undefined;
-    return async (release: ReleaseCandidate, config: ResolvedIndexerConfig): Promise<Buffer> => {
-      const bytes = await this.guard(config, () =>
+    return async (release: ReleaseCandidate, config: ResolvedIndexerConfig): Promise<TorrentFetchResult> => {
+      const fetched: unknown = await this.guard(config, () =>
         this.plugin.fetchTorrentFile!(toPluginRelease(release), toPluginConfig(config), this.host(config)),
       );
-      // A plugin has no reason to be trusted about size, and this lands in memory.
-      if (bytes.byteLength > MAX_TORRENT_FILE_BYTES) {
-        throw new IndexerSearchException('error', `${config.name} returned something too large to be a .torrent file`);
-      }
-      return Buffer.from(bytes);
+      return sanitizeTorrentFetch(fetched, config);
     };
   }
 
@@ -340,6 +337,38 @@ function withoutCredentialHeaders(headers: Record<string, string>): Record<strin
 function deadlineFor(deadline?: AbortSignal): AbortSignal {
   const ceiling = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
   return deadline ? AbortSignal.any([deadline, ceiling]) : ceiling;
+}
+
+function sanitizeTorrentFetch(fetched: unknown, config: ResolvedIndexerConfig): TorrentFetchResult {
+  // The contract says `Uint8Array`, but a plugin is untyped at runtime and one that hands back
+  // `response.arrayBuffer()` as it came has always worked.
+  const bytes = fetched instanceof ArrayBuffer ? new Uint8Array(fetched) : fetched;
+  if (bytes instanceof Uint8Array) {
+    // A plugin has no reason to be trusted about size, and this lands in memory.
+    if (bytes.byteLength > MAX_TORRENT_FILE_BYTES) {
+      throw new IndexerSearchException('error', `${config.name} returned something too large to be a .torrent file`);
+    }
+    return Buffer.from(bytes);
+  }
+
+  const magnet = (fetched as { magnet?: unknown } | null | undefined)?.magnet;
+  if (typeof magnet !== 'string') {
+    throw new IndexerSearchException('error', `${config.name} returned neither a .torrent file nor a magnet link`);
+  }
+  return { magnet: checkedMagnet(magnet.trim(), config) };
+}
+
+/** Refused rather than cut to length: a shortened magnet loses trackers or names another torrent. */
+function checkedMagnet(magnet: string, config: ResolvedIndexerConfig): string {
+  if (magnet.length > MAX_PLUGIN_URL_LENGTH) {
+    throw new IndexerSearchException('error', `${config.name} returned a magnet link that is too long`);
+  }
+  try {
+    infoHashFromMagnet(magnet);
+  } catch (error) {
+    throw new IndexerSearchException('error', `${config.name}: ${error instanceof Error ? error.message : 'the magnet link is invalid'}`);
+  }
+  return magnet;
 }
 
 /**

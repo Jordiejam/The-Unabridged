@@ -207,6 +207,11 @@ export interface PluginAccountStatus {
   unsatisfied?: { count: number; limit: number | null };
 }
 
+/** A magnet link with a BitTorrent v1 infohash, at most 4,000 characters long. */
+export interface PluginMagnet {
+  magnet: string;
+}
+
 /** One file, for a source that serves the file itself rather than a torrent. */
 export interface PluginReleaseFile {
   url: string;
@@ -315,8 +320,13 @@ export interface IndexerPlugin {
 
   search(query: PluginReleaseQuery, config: PluginIndexerConfig, host: PluginHost, signal: AbortSignal): Promise<PluginReleaseCandidate[]>;
   test(config: PluginIndexerConfig, host: PluginHost): Promise<PluginTestResult>;
-  /** A source whose download link is credentialed and must be fetched with its own session. */
-  fetchTorrentFile?(release: PluginReleaseCandidate, config: PluginIndexerConfig, host: PluginHost): Promise<Uint8Array>;
+  /**
+   * A source whose download link has to be looked up or fetched with its own session. Called only
+   * for the release that was picked, so a magnet found on a detail page can be returned here
+   * instead of costing a request per search result. Hosts older than `PluginMagnet` accept only
+   * the bytes of a `.torrent` file and fail the grab on a magnet.
+   */
+  fetchTorrentFile?(release: PluginReleaseCandidate, config: PluginIndexerConfig, host: PluginHost): Promise<Uint8Array | PluginMagnet>;
   /** A source that serves the file itself. Declare this or `fetchTorrentFile`, never both. */
   resolveFile?(release: PluginReleaseCandidate, config: PluginIndexerConfig, host: PluginHost, signal: AbortSignal): Promise<PluginReleaseFile>;
   /** Sources whose session expires on its own clock, called on a schedule while enabled. */
