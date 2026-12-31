@@ -17,6 +17,13 @@ const FFMPEG_STDERR_MAX_CHARS = 64 * 1024;
  */
 const PROGRESS_KEYS = new Set(['total_size', 'out_time_us']);
 
+export interface FfmpegRunOptions {
+  /** Aborting stops FFmpeg, and the run rejects with the signal's reason. */
+  signal?: AbortSignal;
+  /** How far into the output FFmpeg is, in milliseconds. */
+  onProgress?: (outTimeMs: number) => void;
+}
+
 export class FfmpegStalledError extends Error {
   readonly killed = true;
 
@@ -36,8 +43,9 @@ export class FfmpegStalledError extends Error {
  * steadily, and a wall-clock limit failed those writes. A failed run rejects with the error shape
  * `execFile` gives, so callers reading `Command failed:` and `stderr` see no difference.
  */
-export function runFfmpeg(binary: string, args: string[]): Promise<void> {
+export function runFfmpeg(binary: string, args: string[], { signal, onProgress }: FfmpegRunOptions = {}): Promise<void> {
   const fullArgs = ['-progress', 'pipe:1', ...args];
+  if (signal?.aborted) return Promise.reject(abortReason(signal));
 
   return new Promise((resolve, reject) => {
     const child = spawn(binary, fullArgs, { stdio: ['ignore', 'pipe', 'pipe'] });
@@ -48,11 +56,17 @@ export function runFfmpeg(binary: string, args: string[]): Promise<void> {
     let settled = false;
     let windowMs = stallWindowMs(0);
     let killTimer: NodeJS.Timeout | undefined;
-    let stallTimer = setTimeout(stop, windowMs);
+    let stallTimer = setTimeout(stall, windowMs);
+    signal?.addEventListener('abort', stop, { once: true });
+
+    function stall(): void {
+      stalled = true;
+      stop();
+    }
 
     function stop(): void {
-      stalled = true;
       child.kill('SIGTERM');
+      clearTimeout(killTimer);
       // A process blocked on a hard-mounted share can sit out SIGTERM until its write returns.
       killTimer = setTimeout(() => child.kill('SIGKILL'), FFMPEG_KILL_GRACE_MS);
     }
@@ -62,6 +76,7 @@ export function runFfmpeg(binary: string, args: string[]): Promise<void> {
       settled = true;
       clearTimeout(stallTimer);
       clearTimeout(killTimer);
+      signal?.removeEventListener('abort', stop);
       if (error) reject(error);
       else resolve();
     }
@@ -70,10 +85,12 @@ export function runFfmpeg(binary: string, args: string[]): Promise<void> {
     child.stdout?.on('data', (chunk: string) => {
       const lines = (partialLine + chunk).split('\n');
       partialLine = lines.pop() ?? '';
-      if (!advanced(lines, lastProgress) || stalled) return;
+      if (!advanced(lines, lastProgress) || stalled || signal?.aborted) return;
+      const outTimeUs = Number(lastProgress.get('out_time_us'));
+      if (Number.isFinite(outTimeUs)) onProgress?.(Math.max(0, Math.round(outTimeUs / 1000)));
       clearTimeout(stallTimer);
       windowMs = stallWindowMs(Number(lastProgress.get('total_size')));
-      stallTimer = setTimeout(stop, windowMs);
+      stallTimer = setTimeout(stall, windowMs);
     });
 
     child.stderr?.setEncoding('utf8');
@@ -82,12 +99,17 @@ export function runFfmpeg(binary: string, args: string[]): Promise<void> {
     });
 
     child.on('error', (error) => finish(error));
-    child.on('close', (code, signal) => {
-      if (stalled) finish(new FfmpegStalledError(windowMs, signal));
+    child.on('close', (code, exitSignal) => {
+      if (signal?.aborted) finish(abortReason(signal));
+      else if (stalled) finish(new FfmpegStalledError(windowMs, exitSignal));
       else if (code === 0) finish();
-      else finish(commandFailed([binary, ...fullArgs].join(' '), code, signal, stderr));
+      else finish(commandFailed([binary, ...fullArgs].join(' '), code, exitSignal, stderr));
     });
   });
+}
+
+function abortReason(signal: AbortSignal): Error {
+  return signal.reason instanceof Error ? signal.reason : new Error('ffmpeg was stopped');
 }
 
 function stallWindowMs(bytesWritten: number): number {

@@ -102,7 +102,7 @@ export const BOOK_MERGE_FIELDS = [
 export type BookMergeField = (typeof BOOK_MERGE_FIELDS)[number];
 
 /** What holds a book for `BOOK_BUSY`. Clients must treat an unknown value as a generic busy book. */
-export const BOOK_MERGE_BUSY_REASONS = ["metadata_fetch", "chapter_lookup", "chapter_job", "read_aloud", "upload", "file_operation"] as const;
+export const BOOK_MERGE_BUSY_REASONS = ["metadata_fetch", "chapter_lookup", "chapter_job", "audiobook_conversion", "read_aloud", "upload", "file_operation"] as const;
 export type BookMergeBusyReason = (typeof BOOK_MERGE_BUSY_REASONS)[number];
 
 export interface BookMergeBlocker {

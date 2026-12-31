@@ -9464,6 +9464,99 @@
             }
           }
         },
+        "conversion": {
+          "offerTitle": "{count, plural, one {This audiobook is # file} other {This audiobook is # files}}",
+          "offerDescription": "Turn it into one M4B with chapters. The originals are kept until you delete them.",
+          "open": "Convert to M4B",
+          "tryAgain": "Try again",
+          "failedTitle": "Could not convert this audiobook",
+          "runningDescription": "This can take a while for a long book. You can leave this page.",
+          "doneTitle": "Converted to one M4B",
+          "doneDescription": "{count, plural, one {The original file ({size}) is kept in a hidden folder.} other {The # original files ({size}) are kept in a hidden folder.}}",
+          "restore": "Undo",
+          "deleteOriginals": "Delete originals",
+          "confirm": {
+            "restore": {
+              "title": "Put the original files back?",
+              "description": "The M4B is deleted and the original files take its place. Everyone keeps their place in the book."
+            },
+            "deleteOriginals": {
+              "title": "Delete the original files?",
+              "description": "This frees the space they use. You will not be able to undo the conversion afterwards."
+            }
+          },
+          "phases": {
+            "queued": "Waiting to be converted",
+            "processing": "Getting ready to convert",
+            "converting": "Converting to M4B",
+            "tagging": "Adding the details, cover and chapters",
+            "verifying": "Checking the new file",
+            "replacing": "Replacing the files"
+          },
+          "dialog": {
+            "title": "Convert to one M4B",
+            "description": "The new file replaces the ones you have now. Those are kept in a hidden folder until you delete them.",
+            "checking": "Checking the files",
+            "now": "Now",
+            "nowValue": "{count, plural, one {# file, {size}} other {# files, {size}}}",
+            "after": "After",
+            "afterValue": "{name}, about {size}",
+            "chapters": "Chapters",
+            "chaptersFrom": {
+              "book": "{count, plural, one {# chapter, from this book} other {# chapters, from this book}}",
+              "tracks": "{count, plural, one {# chapter, from the file} other {# chapters, one for each file}}"
+            },
+            "method": "How to join the files",
+            "methods": {
+              "copy": {
+                "label": "Join as they are",
+                "hint": "Quick, with no change to the sound."
+              },
+              "encode": {
+                "label": "Encode again",
+                "hint": "Slower. Choose this to make the file smaller."
+              }
+            },
+            "quality": "Quality",
+            "kbps": "{rate} kbps",
+            "sound": "Sound",
+            "mono": "Mono",
+            "stereo": "Stereo",
+            "safety": "The new file is checked from start to finish before anything is replaced. Your place, bookmarks and chapters carry over."
+          },
+          "reasons": {
+            "too_few_tracks": "This audiobook is already a single file.",
+            "alternate_formats": "These files are the same recording in different formats, not parts of one.",
+            "unmeasured_tracks": "The length of one or more files is not known yet. Scan the library and try again.",
+            "missing_tracks": "One or more of the audio files is missing from the disk.",
+            "unreadable_track": "One of the audio files is damaged or cannot be read.",
+            "read_only_library": "This library is read-only.",
+            "single_file_library": "This library treats every file as its own book.",
+            "unsupported_layout": "This book has no folder of its own to hold the new file.",
+            "format_not_allowed": "This library does not allow M4B files. You can change that in the library's settings.",
+            "insufficient_work_space": "There is not enough free space in BookOrbit's data folder.",
+            "insufficient_library_space": "There is not enough free space in the library.",
+            "already_running": "This audiobook is already being converted.",
+            "originals_kept": "The original files of an earlier conversion are still kept. Put them back or delete them first.",
+            "sources_changed": "The book changed while it was being converted. Nothing was replaced.",
+            "verification_failed": "The new file did not pass its check, so nothing was replaced.",
+            "encoder_stopped": "The converter stopped unexpectedly. Nothing was replaced.",
+            "encoder_stalled": "The converter stopped making progress. Nothing was replaced.",
+            "interrupted": "The server restarted too many times before this finished. Nothing was replaced.",
+            "conversion_failed": "Something went wrong. The server log has the details."
+          },
+          "errors": {
+            "preview": "Could not check this audiobook. Close this and try again.",
+            "start": "Could not start the conversion.",
+            "cancel": "Could not cancel the conversion.",
+            "restore": "Could not put the original files back.",
+            "deleteOriginals": "Could not delete the original files.",
+            "forbidden": "You do not have permission to do this.",
+            "libraryBusy": "The library is busy, for example with a scan. Try again when it has finished.",
+            "originalsUnavailable": "The original files are no longer available.",
+            "pathTaken": "Another file has taken the place of one of the originals."
+          }
+        },
         "stats": {
           "files": "Files",
           "total": "Total",
@@ -11249,6 +11342,7 @@
         "metadata_fetch": "Busy fetching metadata",
         "chapter_lookup": "Busy looking up chapters",
         "chapter_job": "Busy building chapters",
+        "audiobook_conversion": "Busy converting to M4B",
         "read_aloud": "Busy creating a read-aloud book",
         "upload": "Busy receiving an upload",
         "file_operation": "Busy moving or renaming files"
@@ -21383,6 +21477,18 @@
         "reasons": {
           "book_chapters_operation_failed": "The chapter change stopped on an unexpected error.",
           "book_chapters_operation_interrupted": "The server restarted before the chapter change finished."
+        }
+      },
+      "audiobook-conversion": {
+        "label": "M4B conversion",
+        "next": "Next in M4B conversions",
+        "position": "#{position} in M4B conversions",
+        "completed": "Converted to one M4B.",
+        "phases": {
+          "converting": "Converting to M4B",
+          "tagging": "Adding the details, cover and chapters",
+          "verifying": "Checking the new file",
+          "replacing": "Replacing the files"
         }
       },
       "chapter-lookup": {

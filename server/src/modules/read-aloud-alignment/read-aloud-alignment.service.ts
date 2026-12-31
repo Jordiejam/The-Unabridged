@@ -5,7 +5,7 @@ import { namesakeIndex } from '../position-converter/chapter-match';
 import { PositionConverterService, type TextPoint } from '../position-converter/position-converter.service';
 import { buildAlignment } from './alignment-builder';
 import { AlignmentTimeline, decodeAlignment, encodeAlignment } from './alignment-timeline';
-import { type AlignedAudioFile, ReadAloudAlignmentRepository, type SavedAlignment } from './read-aloud-alignment.repository';
+import { type AlignedAudioFile, type AlignmentTx, ReadAloudAlignmentRepository, type SavedAlignment } from './read-aloud-alignment.repository';
 
 const TIMELINE_CACHE_MAX = 8;
 const PLACEMENT_CACHE_MAX = 100;
@@ -98,6 +98,38 @@ export class ReadAloudAlignmentService {
         b.createdAt.getTime() - a.createdAt.getTime() ||
         b.id - a.id,
     );
+  }
+
+  /**
+   * Keeps timings when a book's audio moves to other files without changing, as when its tracks
+   * become one file. `place` says where a moment of an old file is now. Alignments that were already
+   * stale, or that use audio not in `from`, are left alone.
+   */
+  async moveAudio(
+    tx: AlignmentTx,
+    move: {
+      bookId: number;
+      files: readonly AlignmentFile[];
+      from: ReadonlySet<number>;
+      to: readonly AlignedAudioFile[];
+      place: (fileId: number, ms: number) => { fileId: number; ms: number };
+    },
+  ): Promise<number> {
+    const positions = new Map(move.to.map((file, position) => [file.audioFileId, position]));
+    let moved = 0;
+    for (const alignment of await this.findForBook(move.bookId, move.files, null)) {
+      if (!alignment.current || !alignment.audio.every((file) => move.from.has(file.audioFileId))) continue;
+      const payload = await this.repository.findChapters(alignment.id);
+      const chapters = payload && decodeAlignment(payload);
+      if (!chapters) continue;
+      const placed = chapters.map((chapter) => {
+        const places = chapter.begins.map((begin, index) => move.place(alignment.audio[chapter.audio[index]!]!.audioFileId, begin));
+        return { ...chapter, audio: places.map(({ fileId }) => positions.get(fileId)!), begins: places.map(({ ms }) => Math.round(ms)) };
+      });
+      await this.repository.moveAudio(tx, alignment.id, encodeAlignment(placed), move.to);
+      moved += 1;
+    }
+    return moved;
   }
 
   /** The timings themselves. Null when they are gone, or were written by a later version. */

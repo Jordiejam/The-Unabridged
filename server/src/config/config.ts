@@ -84,6 +84,10 @@ export const readAloudConfig = registerAs('readAloud', () => {
 });
 
 /** External audio tools. The binaries are looked up on PATH unless an absolute path is given. */
+export const audiobookConversionConfig = registerAs('audiobookConversion', () => ({
+  workRoot: join(resolve(process.env.APP_DATA_PATH ?? '/data'), 'audiobook-conversion', 'jobs'),
+}));
+
 export const audioToolsConfig = registerAs('audioTools', () => ({
   ffmpegPath: process.env.FFMPEG_PATH?.trim() || 'ffmpeg',
   ffprobePath: process.env.FFPROBE_PATH?.trim() || 'ffprobe',

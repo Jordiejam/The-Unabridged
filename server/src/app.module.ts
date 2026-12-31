@@ -20,6 +20,7 @@ import {
   migrationConfig,
   notificationConfig,
   oidcRuntimeConfig,
+  audiobookConversionConfig,
   readAloudConfig,
   bulkRunsConfig,
   storageConfig,
@@ -109,6 +110,7 @@ import { BookLinkModule } from './modules/book-link/book-link.module';
 import { BookMergeModule } from './modules/book-merge/book-merge.module';
 import { BookMoveModule } from './modules/book-move/book-move.module';
 import { AudiobookModule } from './modules/audiobook/audiobook.module';
+import { AudiobookConversionModule } from './modules/audiobook-conversion/audiobook-conversion.module';
 import { ChapterEditorModule } from './modules/chapter-editor/chapter-editor.module';
 import { ChapterHealthModule } from './modules/chapter-health/chapter-health.module';
 import { TtsModule } from './modules/tts/tts.module';
@@ -148,6 +150,7 @@ import { BulkRunsModule } from './modules/bulk-runs/bulk-runs.module';
         oidcRuntimeConfig,
         audiolessEpubConfig,
         djvuConfig,
+        audiobookConversionConfig,
         readAloudConfig,
         bulkRunsConfig,
         audioToolsConfig,
@@ -181,6 +184,7 @@ import { BulkRunsModule } from './modules/bulk-runs/bulk-runs.module';
     BookAliasModule,
     BookModule,
     AudiobookModule,
+    AudiobookConversionModule,
     ChapterEditorModule,
     ChapterHealthModule,
     CatalogModule,

@@ -1,7 +1,7 @@
 import { chapterTextHash } from '../position-converter/chapter-match';
 import { parseChapterDocument } from '../position-converter/position-converter.core';
 import { PositionConverterService } from '../position-converter/position-converter.service';
-import { type AlignmentChapter, AlignmentTimeline, encodeAlignment } from './alignment-timeline';
+import { type AlignmentChapter, AlignmentTimeline, decodeAlignment, encodeAlignment } from './alignment-timeline';
 import type { SavedAlignment } from './read-aloud-alignment.repository';
 import { ReadAloudAlignmentService } from './read-aloud-alignment.service';
 
@@ -49,6 +49,7 @@ function makeService(books: Record<number, Book>, saved: Array<Partial<SavedAlig
     findChapters: vi.fn().mockResolvedValue(chapters),
     findRewrittenHashes: vi.fn().mockResolvedValue(new Map()),
     replace: vi.fn(),
+    moveAudio: vi.fn(),
   };
   const service = new ReadAloudAlignmentService(repository as never, new PositionConverterService(epubDom as never));
   return { service, repository, epubDom };
@@ -156,5 +157,44 @@ describe('ReadAloudAlignmentService.timelineOf', () => {
     const timeline = await service.timelineOf({ id: 1 });
     await expect(service.timelineOf({ id: 1 })).resolves.toBe(timeline);
     expect(repository.findChapters).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('ReadAloudAlignmentService.moveAudio', () => {
+  const tx = {} as never;
+  const to = [{ audioFileId: 30, fileHash: 'm4b', durationSeconds: 180 }];
+  const move = {
+    bookId: 1,
+    files: FILES,
+    from: new Set([10, 11]),
+    to,
+    place: (fileId: number, ms: number) => ({ fileId: 30, ms: fileId === 11 ? ms + 100_400 : ms }),
+  };
+
+  it('puts every sentence where its audio went when the tracks become one file', async () => {
+    const { service, repository } = makeService({ 20: EPUB });
+    expect(await service.moveAudio(tx, move)).toBe(1);
+
+    const [, id, payload, audio] = repository.moveAudio.mock.calls[0]!;
+    expect([id, audio]).toEqual([1, to]);
+    const chapters = decodeAlignment(payload)!;
+    expect(chapters.map((chapter) => chapter.audio)).toEqual([
+      [0, 0],
+      [0, 0],
+    ]);
+    expect(chapters.map((chapter) => chapter.begins)).toEqual([
+      [5_000, 15_000],
+      [102_400, 112_400],
+    ]);
+  });
+
+  it('leaves timings alone that were stale already, use other audio, or cannot be read', async () => {
+    const stale = makeService({ 20: EPUB }, [{}]);
+    expect(await stale.service.moveAudio(tx, { ...move, files: withFile(10, { fileHash: 'replaced' }) })).toBe(0);
+    const partly = makeService({ 20: EPUB });
+    expect(await partly.service.moveAudio(tx, { ...move, from: new Set([10]) })).toBe(0);
+    const unreadable = makeService({ 20: EPUB }, [{}], null);
+    expect(await unreadable.service.moveAudio(tx, move)).toBe(0);
+    for (const { repository } of [stale, partly, unreadable]) expect(repository.moveAudio).not.toHaveBeenCalled();
   });
 });

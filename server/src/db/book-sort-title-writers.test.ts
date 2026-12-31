@@ -25,6 +25,7 @@ const LEAVES_SORT_INPUTS_ALONE = [
   'db/preserve-audiobook-revision.ts',
   'db/series-order-date-sql.ts',
   'modules/audiobook-chapters/audiobook-chapters.repository.ts',
+  'modules/audiobook-conversion/conversion-data.repository.ts',
   'modules/book-cover-store/book-cover-store.repository.ts',
   'modules/book-metadata-lock/book-metadata-lock.repository.ts',
   'modules/embedding/book-embedder.repository.ts',

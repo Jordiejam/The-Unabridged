@@ -1,11 +1,12 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { and, asc, eq, isNotNull, isNull, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, isNotNull, isNull, sql } from 'drizzle-orm';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import type { AudiobookClientKind } from '@bookorbit/types';
 
+import type { ConversionRecord } from '../../common/utils/audiobook-conversion-timeline';
 import { DB } from '../../db';
 import * as schema from '../../db/schema';
-import { audiobookProgress, bookmarks, bookFiles } from '../../db/schema';
+import { audiobookConversionJobs, audiobookProgress, bookmarks, bookFiles } from '../../db/schema';
 
 type Db = NodePgDatabase<typeof schema>;
 
@@ -38,6 +39,22 @@ export class AudiobookRepository {
       })
       .from(bookFiles)
       .where(eq(bookFiles.bookId, bookId));
+  }
+
+  /** The conversions that changed which files this book has, undone ones included. */
+  async findConversions(bookId: number): Promise<ConversionRecord[]> {
+    const rows = await this.db
+      .select({
+        tracks: audiobookConversionJobs.tracks,
+        outputPublicId: audiobookConversionJobs.outputPublicId,
+        restoredAt: audiobookConversionJobs.restoredAt,
+      })
+      .from(audiobookConversionJobs)
+      .where(and(eq(audiobookConversionJobs.bookId, bookId), eq(audiobookConversionJobs.status, 'completed')))
+      .orderBy(desc(audiobookConversionJobs.createdAt));
+    return rows.flatMap(({ tracks, outputPublicId, restoredAt }) =>
+      tracks?.length && outputPublicId ? [{ tracks, outputPublicId, restored: restoredAt !== null }] : [],
+    );
   }
 
   async findAsset(bookId: number, publicId: string) {

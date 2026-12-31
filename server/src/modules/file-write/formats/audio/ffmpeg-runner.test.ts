@@ -63,6 +63,30 @@ describe('runFfmpeg', () => {
     expect(child.kill).not.toHaveBeenCalled();
   });
 
+  it('reports how far into the output FFmpeg is', async () => {
+    const onProgress = vi.fn();
+    const run = runFfmpeg('ffmpeg', [], { onProgress });
+    child.stdout.emit('data', 'total_size=10\nout_time_us=1500000\nprogress=continue\n');
+    child.exit(0);
+
+    await run;
+    expect(onProgress.mock.calls).toEqual([[1500]]);
+  });
+
+  it('stops FFmpeg when asked to, and rejects with the reason it was given', async () => {
+    const stop = new AbortController();
+    const reason = new Error('cancelled');
+    const run = runFfmpeg('ffmpeg', [], { signal: stop.signal });
+    stop.abort(reason);
+    expect(child.kill).toHaveBeenCalledWith('SIGTERM');
+    child.exit(null, 'SIGTERM');
+
+    await expect(run).rejects.toBe(reason);
+    mocks.spawn.mockClear();
+    await expect(runFfmpeg('ffmpeg', [], { signal: stop.signal })).rejects.toBe(reason);
+    expect(mocks.spawn).not.toHaveBeenCalled();
+  });
+
   it('stops FFmpeg once its output stops growing, though it keeps printing reports', async () => {
     const run = runFfmpeg('ffmpeg', []);
     child.report(5_000_000);

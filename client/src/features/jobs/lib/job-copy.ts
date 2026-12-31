@@ -45,6 +45,7 @@ function codeKey(type: string, group: string, code: string | null): string | nul
 const REASON_SOURCES: Partial<Record<string, readonly string[]>> = {
   'book-merge': ['book.merge.result.reasons'],
   'chapter-edit': ['errors.codes'],
+  'audiobook-conversion': ['book.detail.files.conversion.reasons'],
 }
 
 function reasonKey(type: string, reason: string | null): string | null {

@@ -7,6 +7,7 @@ import { findRewrittenFileHashes } from '../../db/book-file-hash-history';
 import * as schema from '../../db/schema';
 
 type Db = NodePgDatabase<typeof schema>;
+export type AlignmentTx = Parameters<Parameters<Db['transaction']>[0]>[0];
 
 const alignments = schema.readAloudAlignments;
 const alignedAudio = schema.readAloudAlignmentAudioFiles;
@@ -74,6 +75,17 @@ export class ReadAloudAlignmentRepository {
         .returning({ id: alignments.id });
       await tx.insert(alignedAudio).values(audio.map((file, position) => ({ ...file, position, alignmentId: row!.id })));
     });
+  }
+
+  /** Puts an alignment on other audio files. It gets a new id for the same reason a replaced one does. */
+  async moveAudio(tx: AlignmentTx, id: number, chapters: Buffer, audio: readonly AlignedAudioFile[]): Promise<void> {
+    const [old] = await tx.delete(alignments).where(eq(alignments.id, id)).returning();
+    if (!old) return;
+    const [row] = await tx
+      .insert(alignments)
+      .values({ ...old, id: undefined, chapters, audioFileCount: audio.length })
+      .returning({ id: alignments.id });
+    await tx.insert(alignedAudio).values(audio.map((file, position) => ({ ...file, position, alignmentId: row!.id })));
   }
 
   async findRewrittenHashes(fileIds: readonly number[]): Promise<Map<number, Set<string>>> {
