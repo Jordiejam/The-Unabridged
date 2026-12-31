@@ -21,7 +21,7 @@ const PER_CREDENTIAL = { default: { limit: MCP_REQUESTS_PER_MINUTE, ttl: 60_000,
 
 @Controller(MCP_ROUTE)
 export class McpController implements OnModuleDestroy {
-  /** Answers are always one JSON body, so nothing stays open that could outlive a revoked key. */
+  /** Every answer is complete when it is sent, so nothing stays open that could outlive a revoked key. */
   private readonly handler = createMcpHandler((context) => this.servers.create(context.authInfo?.extra?.user as RequestUser), {
     responseMode: 'json',
     maxSubscriptions: 0,
