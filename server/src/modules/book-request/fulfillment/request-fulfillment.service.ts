@@ -83,7 +83,10 @@ import type { GrabBookRequestDto } from '../dto/grab-book-request.dto';
 import type { SearchBookRequestReleasesDto } from '../dto/search-book-request-releases.dto';
 import { resolveEffectiveSeedGoals } from './indexer-seed-policy';
 
-/** One metadata lookup against the source, spent only on the release an approver actually picked. */
+/**
+ * One metadata lookup against the source, spent only on the release an approver actually picked.
+ * A source given longer than this to search gets the same for the lookup.
+ */
 const RESOLVE_FILE_TIMEOUT_MS = 20_000;
 const TRANSIENT_GRAB_RETRY_DELAY_MS = 500;
 const RESOLVED_RELEASE_TTL_MS = 60_000;
@@ -895,7 +898,11 @@ async function fetchNzbFile(adapter: IndexerAdapter, release: ReleaseCandidate, 
 /** The same mapping for a source that serves the file itself, which refuses in the same ways. */
 async function resolveReleaseFile(adapter: IndexerAdapter, release: ReleaseCandidate, indexer: ResolvedIndexerConfig): Promise<ReleaseFile> {
   try {
-    return await adapter.resolveFile!(release, indexer, AbortSignal.timeout(RESOLVE_FILE_TIMEOUT_MS));
+    return await adapter.resolveFile!(
+      release,
+      indexer,
+      AbortSignal.timeout(Math.max(RESOLVE_FILE_TIMEOUT_MS, indexer.perIndexerTimeoutSeconds * 1000)),
+    );
   } catch (error) {
     if (!(error instanceof IndexerSearchException)) throw error;
     throw indexerRefusal(error, release);

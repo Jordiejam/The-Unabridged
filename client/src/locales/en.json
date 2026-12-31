@@ -5025,7 +5025,9 @@
             "credentialBrief": "Stored encrypted.",
             "allowPrivateAddressBrief": "Off by default. Only needed when the source is on your local network.",
             "searchByIsbn": "Search by ISBN",
-            "searchByIsbnBrief": "On by default. Turn it off if this source returns the wrong book for an exact ISBN, and it will be searched by title and author instead."
+            "searchByIsbnBrief": "On by default. Turn it off if this source returns the wrong book for an exact ISBN, and it will be searched by title and author instead.",
+            "searchTimeout": "Search timeout (seconds)",
+            "searchTimeoutBrief": "How long a search may take. Raising it also gives a plugin source longer when you pick a release."
           },
           "color": {
             "label": "Color",
@@ -5087,6 +5089,7 @@
           "errors": {
             "loadFailed": "Could not load indexers",
             "saveFailed": "Could not save that indexer",
+            "searchTimeout": "Enter a whole number from {min} to {max}.",
             "deleteFailed": "Could not delete that source",
             "testFailed": "Could not reach that indexer",
             "nameAndUrlRequired": "A name and a base URL are required",

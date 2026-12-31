@@ -35,7 +35,8 @@ import {
 import { normalizeProviderSeedRatio, normalizeProviderSeedTimeMinutes } from '../seed-goal.utils';
 
 /**
- * A ceiling on any one request a plugin makes, and one it cannot opt out of.
+ * A ceiling on any one request a plugin makes, and one it cannot opt out of. An operator who gives
+ * the source longer than this raises it to match; a shorter setting does not lower it.
  *
  * A ceiling per request is not a deadline for the work, though: a plugin that reads four pages
  * can sit behind this one four times over while the per-indexer deadline expires unheard. Where a
@@ -255,7 +256,7 @@ export class PluginIndexerAdapter implements IndexerAdapter {
     init: PluginRequestInit | undefined,
     deadline: AbortSignal | undefined,
   ): Promise<Response> {
-    const signal = deadlineFor(deadline);
+    const signal = deadlineFor(config, deadline);
     // Pinned, unlike most callers: these URLs are tracker-chosen rather than operator-chosen, so
     // the resolve-twice window `safeFetch` leaves open on the default path is one a hostile source
     // could aim at a private address. The hop loop below checks every URL; this makes the address
@@ -334,8 +335,8 @@ function withoutCredentialHeaders(headers: Record<string, string>): Record<strin
  * past the per-indexer deadline, which is measurably what happens - libgen.li answers the same
  * query in under a second and, occasionally, not at all.
  */
-function deadlineFor(deadline?: AbortSignal): AbortSignal {
-  const ceiling = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
+function deadlineFor(config: ResolvedIndexerConfig, deadline?: AbortSignal): AbortSignal {
+  const ceiling = AbortSignal.timeout(Math.max(REQUEST_TIMEOUT_MS, config.perIndexerTimeoutSeconds * 1000));
   return deadline ? AbortSignal.any([deadline, ceiling]) : ceiling;
 }
 

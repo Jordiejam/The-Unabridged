@@ -27,6 +27,7 @@ function indexerRow(overrides: Partial<RequestIndexerRow> = {}): RequestIndexerR
     categories: null,
     disabledMediaKinds: [],
     isbnSearchDisabled: false,
+    searchTimeoutSeconds: 20,
     settings: null,
     networkProfile: null,
     lastTestedAt: null,
@@ -218,6 +219,19 @@ describe('IndexerConfigService', () => {
     expect(repo.create).toHaveBeenLastCalledWith(
       expect.objectContaining({ applyTrackerSeedGoals: true, seedRatioGoal: null, seedTimeMinutes: null }),
     );
+  });
+
+  it("stores a source's own search timeout and searches with it", async () => {
+    const { service, repo } = makeService({ repo: { findById: vi.fn().mockResolvedValue(indexerRow({ searchTimeoutSeconds: 60 })) } });
+
+    await service.create(createDto);
+    expect(repo.create).toHaveBeenLastCalledWith(expect.objectContaining({ searchTimeoutSeconds: 20 }));
+    await service.create({ ...createDto, searchTimeoutSeconds: 60 });
+    expect(repo.create).toHaveBeenLastCalledWith(expect.objectContaining({ searchTimeoutSeconds: 60 }));
+
+    await expect(service.update(9, { searchTimeoutSeconds: 60 })).resolves.toMatchObject({ searchTimeoutSeconds: 60 });
+    expect(repo.update).toHaveBeenLastCalledWith(9, { searchTimeoutSeconds: 60 });
+    await expect(service.resolveConfig(9)).resolves.toMatchObject({ perIndexerTimeoutSeconds: 60 });
   });
 
   it('patches and clears each seed dimension independently', async () => {

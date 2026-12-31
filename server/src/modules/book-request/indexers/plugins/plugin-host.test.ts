@@ -41,6 +41,9 @@ function config(overrides: Partial<ResolvedIndexerConfig> = {}): ResolvedIndexer
     isbnSearchDisabled: false,
     settings: null,
     networkProfile: null,
+    perIndexerTimeoutSeconds: 20,
+    overallSearchBudgetSeconds: null,
+    autoExpandCategories: false,
     ...overrides,
   };
 }
@@ -494,6 +497,31 @@ describe('PluginIndexerAdapter', () => {
       await expect(adapter.search(query(), config({ allowPrivateAddress: true }), AbortSignal.timeout(20))).rejects.toMatchObject({
         failure: 'timeout',
       });
+    });
+
+    it.each([
+      [5, 25_000],
+      [20, 25_000],
+      [60, 60_000],
+    ])('allows one request of a source set to %i seconds %i ms', async (perIndexerTimeoutSeconds, expected) => {
+      const timeout = vi.spyOn(AbortSignal, 'timeout');
+      fetchMock.mockResolvedValue(new Response('ok'));
+      const { adapter } = makeAdapter({
+        fetchTorrentFile: async (_release, _config, host) => {
+          await host.fetch('https://tracker.example.com/details');
+          return new Uint8Array([1]);
+        },
+      });
+
+      try {
+        await adapter.fetchTorrentFile!(
+          { indexerId: 4, guid: 'g', title: 't', sizeBytes: null, seeders: null, leechers: null },
+          config({ perIndexerTimeoutSeconds }),
+        );
+        expect(timeout.mock.calls).toEqual([[expected]]);
+      } finally {
+        timeout.mockRestore();
+      }
     });
 
     /**

@@ -1,5 +1,5 @@
 import { BadGatewayException, BadRequestException, ConflictException, HttpStatus, Injectable, Logger, NotFoundException } from '@nestjs/common';
-import { BOOK_REQUEST_MEDIA_KINDS, INDEXER_ADAPTER_TYPES, pickUnusedIndexerColor } from '@bookorbit/types';
+import { BOOK_REQUEST_MEDIA_KINDS, DEFAULT_INDEXER_SEARCH_TIMEOUT_SECONDS, INDEXER_ADAPTER_TYPES, pickUnusedIndexerColor } from '@bookorbit/types';
 import type {
   IndexerAccountStatus,
   BookRequestMediaKind,
@@ -88,6 +88,7 @@ export class IndexerConfigService {
         categories: mergeCategories(this.registry.defaultCategories(dto.adapterType), dto.categories),
         disabledMediaKinds: normalizeDisabledMediaKinds(dto.disabledMediaKinds),
         isbnSearchDisabled: dto.isbnSearchDisabled ?? false,
+        searchTimeoutSeconds: dto.searchTimeoutSeconds ?? DEFAULT_INDEXER_SEARCH_TIMEOUT_SECONDS,
         settings: this.cleanSettings(dto.adapterType, dto.settings),
         networkProfile: dto.networkProfile ?? null,
       });
@@ -138,6 +139,7 @@ export class IndexerConfigService {
     if (dto.categories !== undefined) patch.categories = mergeCategories(this.registry.defaultCategories(adapterType), dto.categories);
     if (dto.disabledMediaKinds !== undefined) patch.disabledMediaKinds = normalizeDisabledMediaKinds(dto.disabledMediaKinds);
     if (dto.isbnSearchDisabled !== undefined) patch.isbnSearchDisabled = dto.isbnSearchDisabled;
+    if (dto.searchTimeoutSeconds !== undefined) patch.searchTimeoutSeconds = dto.searchTimeoutSeconds;
     if (dto.settings !== undefined) patch.settings = this.cleanSettings(adapterType, dto.settings);
     else if (changesAdapter) patch.settings = null;
     if (dto.networkProfile !== undefined) patch.networkProfile = dto.networkProfile;
@@ -311,7 +313,7 @@ export class IndexerConfigService {
       isbnSearchDisabled: row.isbnSearchDisabled,
       settings: row.settings ?? null,
       networkProfile: manager?.networkProfile ?? row.networkProfile ?? null,
-      perIndexerTimeoutSeconds: manager?.perIndexerTimeoutSeconds ?? 20,
+      perIndexerTimeoutSeconds: manager?.perIndexerTimeoutSeconds ?? row.searchTimeoutSeconds,
       overallSearchBudgetSeconds: manager?.overallSearchBudgetSeconds ?? null,
       autoExpandCategories: manager?.autoExpandCategories ?? false,
     };
@@ -470,6 +472,7 @@ function toItem(row: RequestIndexerRow, categories: IndexerCategoryMap): Indexer
     categories,
     disabledMediaKinds: normalizeDisabledMediaKinds(row.disabledMediaKinds),
     isbnSearchDisabled: row.isbnSearchDisabled,
+    searchTimeoutSeconds: row.searchTimeoutSeconds,
     settings: row.settings ?? {},
     networkProfile: row.networkProfile ?? null,
     lastTestedAt: row.lastTestedAt?.toISOString() ?? null,
