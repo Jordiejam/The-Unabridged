@@ -17,8 +17,10 @@ export interface ApiKeyCredential {
   kind: 'api_key';
   keyId: number;
   keyName: string;
-  audience: 'api';
+  audience: 'api' | 'mcp';
   access: 'read' | 'write';
+  /** MCP keys only: whether the owner agreed to share ratings, reviews and bookmarks. */
+  sharePersonal: boolean;
   /** The only libraries the key may reach, or null for every library its owner can see. */
   libraryIds: readonly number[] | null;
   /**

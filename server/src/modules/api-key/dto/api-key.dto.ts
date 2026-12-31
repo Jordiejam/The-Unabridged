@@ -4,9 +4,11 @@ import {
   API_KEY_ACCESS_LEVELS,
   API_KEY_EXPIRY_PRESETS,
   API_KEY_GRANTABLE_PERMISSIONS,
+  API_KEY_ISSUED_AUDIENCES,
   API_KEY_MAX_LIBRARIES,
   API_KEY_NAME_MAX_LENGTH,
   type ApiKeyAccess,
+  type ApiKeyIssuedAudience,
   type CreateApiKeyRequest,
   type RenameApiKeyRequest,
 } from '@bookorbit/types';
@@ -25,6 +27,14 @@ export class CreateApiKeyDto implements CreateApiKeyRequest {
   @IsOptional()
   @IsIn(EXPIRY_DAYS)
   expiresInDays?: number | null;
+
+  @IsOptional()
+  @IsIn(API_KEY_ISSUED_AUDIENCES)
+  audience?: ApiKeyIssuedAudience;
+
+  @IsOptional()
+  @IsBoolean()
+  sharePersonal?: boolean;
 
   @IsOptional()
   @IsIn(API_KEY_ACCESS_LEVELS)

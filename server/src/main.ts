@@ -30,6 +30,7 @@ import {
   shouldServeSpaFallback,
 } from './common/utils/bootstrap.utils';
 import { applyStaticCacheHeaders } from './common/utils/static-cache.utils';
+import { MCP_ROOT_ROUTES } from './modules/mcp/mcp.constants';
 import { demoCacheControl } from './common/utils/public-demo';
 
 const MAX_COVER_BYTES = 20 * 1024 * 1024;
@@ -86,7 +87,7 @@ async function bootstrap() {
   app.useWebSocketAdapter(new IoAdapter(app));
 
   app.setGlobalPrefix('api/v1', {
-    exclude: ['api/kobo/:deviceToken/{*path}', 'api/v3/{*path}', 'api/UserStorage/{*path}'],
+    exclude: ['api/kobo/:deviceToken/{*path}', 'api/v3/{*path}', 'api/UserStorage/{*path}', ...MCP_ROOT_ROUTES],
   });
 
   app.useGlobalPipes(

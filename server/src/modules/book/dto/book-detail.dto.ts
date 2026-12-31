@@ -74,6 +74,8 @@ export class BookDetailDto {
   seriesIndex: string | null;
   seriesMemberships: BookSeriesMembership[];
   rating: number | null;
+  /** Fractional personal rating when present. Fall back to rating. */
+  ratingExact?: number | null;
   /** The caller's CAWPILE scores beside `rating`; null when none. */
   cawpile?: CawpileRating | null;
   personalNote: string | null;

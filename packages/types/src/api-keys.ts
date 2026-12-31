@@ -7,11 +7,14 @@ export const API_KEY_ACCESS_LEVELS = ["read", "write"] as const;
 export type ApiKeyAccess = (typeof API_KEY_ACCESS_LEVELS)[number];
 
 /**
- * Where a key may authenticate. Only `api` is issued today; the others are reserved so the stored
- * value never has to change shape when OPDS and KOReader accept keys.
+ * Where a key may authenticate. Only `api` and `mcp` are issued today; the others are reserved so the
+ * stored value never has to change shape when OPDS and KOReader accept keys.
  */
-export const API_KEY_AUDIENCES = ["api", "opds", "koreader"] as const;
+export const API_KEY_AUDIENCES = ["api", "opds", "koreader", "mcp"] as const;
 export type ApiKeyAudience = (typeof API_KEY_AUDIENCES)[number];
+
+export const API_KEY_ISSUED_AUDIENCES = ["api", "mcp"] as const satisfies readonly ApiKeyAudience[];
+export type ApiKeyIssuedAudience = (typeof API_KEY_ISSUED_AUDIENCES)[number];
 
 /** Lifetimes offered when a key is created, in days. `null` is a key that never expires. */
 export const API_KEY_EXPIRY_PRESETS = [30, 90, 365, null] as const;
@@ -39,9 +42,13 @@ export interface ApiKeyUserRef {
 export interface ApiKeySummary {
   id: number;
   name: string;
-  /** The last characters of the token, shown as `bok_...a1b2` so a key can be recognised. */
+  /** The last characters of the token, shown as `bok_...a1b2`. Empty for a connected app, which has no key to show. */
   hint: string;
   audience: ApiKeyAudience;
+  /** MCP only: whether the key may read ratings, reviews and bookmarks. */
+  sharePersonal: boolean;
+  /** The host of the app that connected by signing in, or null for a key someone holds. */
+  connectedApp: string | null;
   access: ApiKeyAccess;
   /** The permissions the key was granted. It can only ever use those its owner still holds. */
   permissions: string[];
@@ -61,6 +68,10 @@ export interface CreateApiKeyRequest {
   name: string;
   /** One of `API_KEY_EXPIRY_PRESETS`. Omitted means the default lifetime. */
   expiresInDays?: number | null;
+  /** Omitted means `api`. An `mcp` key is always read-only and takes no permissions or administrator access. */
+  audience?: ApiKeyIssuedAudience;
+  /** MCP only: let the key read ratings, reviews and bookmarks. Omitted means no. */
+  sharePersonal?: boolean;
   /** Omitted means `read`. */
   access?: ApiKeyAccess;
   /** Omitted means none. */
@@ -100,5 +111,7 @@ export const API_KEY_ERROR_CODES = [
   "API_KEY_EXPIRY_EXCEEDS_CAP",
   "API_KEY_ADMIN_WITH_LIBRARIES",
   "API_KEY_OWNER_NOT_PERMITTED",
+  "API_KEY_AUDIENCE_MISMATCH",
+  "API_KEY_CONNECTED_APP",
 ] as const;
 export type ApiKeyErrorCode = (typeof API_KEY_ERROR_CODES)[number];
