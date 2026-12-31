@@ -42,4 +42,14 @@ describe('ApiKeyRevealDialog', () => {
     expect(examples.join('\n')).not.toContain(TOKEN)
     wrapper.unmount()
   })
+
+  it('shows how to add the MCP server for a key that only works there', async () => {
+    const mcpUrl = 'https://books.example.com/api/v1/mcp'
+    const wrapper = mount(ApiKeyRevealDialog, { props: { token: TOKEN, keyName: 'Assistant', mcpUrl }, attachTo: document.body })
+    await flushPromises()
+
+    const examples = [...document.body.querySelectorAll('pre')].map((pre) => pre.textContent ?? '')
+    expect(examples).toEqual([`claude mcp add --transport http bookorbit ${mcpUrl} --header "Authorization: Bearer $BOOKORBIT_API_KEY"`])
+    wrapper.unmount()
+  })
 })

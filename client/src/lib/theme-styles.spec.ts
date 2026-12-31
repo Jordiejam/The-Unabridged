@@ -52,7 +52,7 @@ describe('isAppShellPath', () => {
     expect(isAppShellPath(path)).toBe(true)
   })
 
-  it.each(['/login', '/register', '/setup', '/forgot-password', '/reset-password', '/oauth2-callback', '/magic', '/read/4/9'])(
+  it.each(['/login', '/register', '/setup', '/forgot-password', '/reset-password', '/oauth2-callback', '/magic', '/mcp/authorize', '/read/4/9'])(
     'treats %s as standalone',
     (path) => {
       expect(isAppShellPath(path)).toBe(false)

@@ -7,14 +7,17 @@ import {
   API_KEY_GRANTABLE_PERMISSIONS,
   API_KEY_NAME_MAX_LENGTH,
   type ApiKeyAccess,
+  type ApiKeyIssuedAudience,
   type CreateApiKeyRequest,
   type Permission,
 } from '@bookorbit/types'
 import { Button } from '@/components/ui/button'
-import { formatNumber } from '@/i18n/formatters'
 import { PERMISSION_GROUPS, permissionsInGroup } from '@/features/admin/lib/permission-presets'
 import { permissionLabel } from '@/features/admin/lib/permission-labels'
-import { defaultExpiryChoice, expiryChoices, type ExpiryChoice } from '../lib/api-key-options'
+import { defaultExpiryChoice, expiryChoices } from '../lib/api-key-options'
+import ApiKeyExpiryField from './ApiKeyExpiryField.vue'
+import ApiKeyLibrariesField from './ApiKeyLibrariesField.vue'
+import ApiKeySharingField from './ApiKeySharingField.vue'
 
 interface LibraryOption {
   id: number
@@ -33,10 +36,12 @@ const props = withDefaults(
     libraries: readonly LibraryOption[]
     /** True when an administrator issues the key for someone else. */
     issuing?: boolean
+    /** True when the MCP server is on, which is when a key for it is any use. */
+    mcpEnabled?: boolean
     busy?: boolean
     error?: string | null
   }>(),
-  { issuing: false, busy: false, error: null },
+  { issuing: false, mcpEnabled: false, busy: false, error: null },
 )
 
 const emit = defineEmits<{ submit: [request: CreateApiKeyRequest]; cancel: [] }>()
@@ -46,12 +51,14 @@ const formId = `api-key-create-${useId()}`
 
 const name = ref('')
 const expiryId = ref('')
+const audience = ref<ApiKeyIssuedAudience>('api')
+const sharePersonal = ref(false)
 const access = ref<ApiKeyAccess>('read')
 const selectedPermissions = ref<Set<string>>(new Set())
-const libraryMode = ref<'all' | 'some'>('all')
-const selectedLibraries = ref<Set<number>>(new Set())
+const libraryIds = ref<number[] | null>(null)
 const admin = ref(false)
 
+const isMcp = computed(() => audience.value === 'mcp')
 const choices = computed(() => expiryChoices(props.maxLifetimeDays))
 
 const permissionGroups = computed(() => {
@@ -67,12 +74,8 @@ const permissionGroups = computed(() => {
 
 const hasGrantablePermissions = computed(() => permissionGroups.value.length > 0)
 const nameValid = computed(() => name.value.trim().length > 0)
-const librariesValid = computed(() => libraryMode.value === 'all' || selectedLibraries.value.size > 0)
+const librariesValid = computed(() => libraryIds.value === null || libraryIds.value.length > 0)
 const canSubmit = computed(() => !props.busy && nameValid.value && librariesValid.value)
-
-const selectedLibrariesSummary = computed(() =>
-  t('apiKeys.create.librariesSelected', { count: selectedLibraries.value.size, total: formatNumber(props.libraries.length) }),
-)
 
 watch(
   () => props.open,
@@ -82,29 +85,24 @@ watch(
     expiryId.value = defaultExpiryChoice(choices.value)
     access.value = 'read'
     selectedPermissions.value = new Set()
-    libraryMode.value = 'all'
-    selectedLibraries.value = new Set()
+    libraryIds.value = null
+    audience.value = 'api'
+    sharePersonal.value = false
     admin.value = false
   },
   { immediate: true },
 )
 
-function expiryLabel(choice: ExpiryChoice): string {
-  return choice.days === null ? t('apiKeys.expiry.never') : t('apiKeys.expiry.days', { count: choice.days })
-}
+// An MCP key cannot carry administrator access, and a hidden tick would still block choosing libraries.
+watch(audience, () => {
+  admin.value = false
+})
 
 function togglePermission(permission: string) {
   const next = new Set(selectedPermissions.value)
   if (next.has(permission)) next.delete(permission)
   else next.add(permission)
   selectedPermissions.value = next
-}
-
-function toggleLibrary(libraryId: number) {
-  const next = new Set(selectedLibraries.value)
-  if (next.has(libraryId)) next.delete(libraryId)
-  else next.add(libraryId)
-  selectedLibraries.value = next
 }
 
 function handleOpenChange(open: boolean) {
@@ -120,10 +118,10 @@ function handleSubmit() {
   const choice = choices.value.find((option) => option.id === expiryId.value)
   const request: CreateApiKeyRequest = {
     name: name.value.trim(),
-    access: access.value,
-    permissions: admin.value ? [] : [...selectedPermissions.value],
-    admin: admin.value,
-    libraryIds: libraryMode.value === 'some' ? [...selectedLibraries.value] : null,
+    libraryIds: libraryIds.value,
+    ...(isMcp.value
+      ? { audience: 'mcp', sharePersonal: sharePersonal.value }
+      : { access: access.value, permissions: admin.value ? [] : [...selectedPermissions.value], admin: admin.value }),
   }
   if (choice && choice.request !== undefined) request.expiresInDays = choice.request
   emit('submit', request)
@@ -163,23 +161,35 @@ function handleSubmit() {
             <p class="settings-hint">{{ t('apiKeys.create.nameHint') }}</p>
           </div>
 
-          <fieldset class="space-y-2">
-            <legend class="settings-label">{{ t('apiKeys.create.expiry') }}</legend>
-            <div class="flex flex-wrap gap-2">
+          <fieldset v-if="mcpEnabled" class="space-y-2">
+            <legend class="settings-label">{{ t('apiKeys.create.audience') }}</legend>
+            <div class="grid gap-2 sm:grid-cols-2">
               <label
-                v-for="choice in choices"
-                :key="choice.id"
-                class="flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-1.5 text-sm transition-colors focus-within:ring-2 focus-within:ring-ring"
-                :class="expiryId === choice.id ? 'border-primary/50 bg-primary/10 text-primary' : 'border-border text-foreground hover:bg-muted'"
+                class="flex cursor-pointer items-start gap-2.5 rounded-lg border px-3 py-2.5 transition-colors focus-within:ring-2 focus-within:ring-ring"
+                :class="audience === 'api' ? 'border-primary/50 bg-primary/10' : 'border-border hover:bg-muted'"
               >
-                <input v-model="expiryId" type="radio" :name="`${formId}-expiry`" :value="choice.id" class="size-4 accent-primary" />
-                {{ expiryLabel(choice) }}
+                <input v-model="audience" type="radio" :name="`${formId}-audience`" value="api" class="mt-0.5 size-4 shrink-0 accent-primary" />
+                <span>
+                  <span class="block text-sm font-medium text-foreground">{{ t('apiKeys.audience.api') }}</span>
+                  <span class="settings-hint block">{{ t('apiKeys.audience.apiHint') }}</span>
+                </span>
+              </label>
+              <label
+                class="flex cursor-pointer items-start gap-2.5 rounded-lg border px-3 py-2.5 transition-colors focus-within:ring-2 focus-within:ring-ring"
+                :class="audience === 'mcp' ? 'border-primary/50 bg-primary/10' : 'border-border hover:bg-muted'"
+              >
+                <input v-model="audience" type="radio" :name="`${formId}-audience`" value="mcp" class="mt-0.5 size-4 shrink-0 accent-primary" />
+                <span>
+                  <span class="block text-sm font-medium text-foreground">{{ t('apiKeys.audience.mcp') }}</span>
+                  <span class="settings-hint block">{{ t('apiKeys.audience.mcpHint') }}</span>
+                </span>
               </label>
             </div>
-            <p v-if="maxLifetimeDays !== null" class="settings-hint">{{ t('apiKeys.create.expiryCapped', { count: maxLifetimeDays }) }}</p>
           </fieldset>
 
-          <fieldset class="space-y-2">
+          <ApiKeyExpiryField v-model="expiryId" :name="`${formId}-expiry`" :choices="choices" :max-lifetime-days="maxLifetimeDays" />
+
+          <fieldset v-if="!isMcp" class="space-y-2">
             <legend class="settings-label">{{ t('apiKeys.create.access') }}</legend>
             <div class="grid gap-2 sm:grid-cols-2">
               <label
@@ -205,63 +215,29 @@ function handleSubmit() {
             </div>
           </fieldset>
 
-          <fieldset class="space-y-2">
-            <legend class="settings-label">{{ t('apiKeys.create.libraries') }}</legend>
-            <div class="space-y-1.5">
-              <label class="flex cursor-pointer items-center gap-2.5 text-sm text-foreground">
-                <input v-model="libraryMode" type="radio" :name="`${formId}-libraries`" value="all" class="size-4 accent-primary" />
-                {{ issuing ? t('apiKeys.create.librariesAllTheirs') : t('apiKeys.create.librariesAll') }}
-              </label>
-              <label
-                class="flex items-center gap-2.5 text-sm"
-                :class="admin ? 'cursor-not-allowed text-muted-foreground' : 'cursor-pointer text-foreground'"
-              >
-                <input
-                  v-model="libraryMode"
-                  type="radio"
-                  :name="`${formId}-libraries`"
-                  value="some"
-                  :disabled="admin || libraries.length === 0"
-                  class="size-4 accent-primary"
-                />
-                {{ t('apiKeys.create.librariesSome') }}
-              </label>
-            </div>
-            <div v-if="libraryMode === 'some'" class="space-y-1.5 ps-6">
-              <div class="max-h-48 space-y-1 overflow-y-auto rounded-lg border border-border bg-background p-2">
-                <label
-                  v-for="library in libraries"
-                  :key="library.id"
-                  class="flex cursor-pointer items-center gap-2.5 rounded-xs px-1.5 py-1 text-sm text-foreground hover:bg-muted focus-within:ring-2 focus-within:ring-ring"
-                >
-                  <input
-                    type="checkbox"
-                    :checked="selectedLibraries.has(library.id)"
-                    class="size-4 shrink-0 rounded-xs accent-primary"
-                    @change="toggleLibrary(library.id)"
-                  />
-                  <span class="min-w-0 truncate">{{ library.name }}</span>
-                </label>
-              </div>
-              <p class="settings-hint" :class="librariesValid ? '' : 'text-destructive'">
-                {{ librariesValid ? selectedLibrariesSummary : t('apiKeys.create.librariesRequired') }}
-              </p>
-            </div>
-          </fieldset>
+          <ApiKeyLibrariesField
+            v-model="libraryIds"
+            :name="`${formId}-libraries`"
+            :libraries="libraries"
+            :all-label="issuing ? t('apiKeys.create.librariesAllTheirs') : t('apiKeys.create.librariesAll')"
+            :all-only="admin"
+          />
 
-          <div v-if="ownerIsSuperuser" class="rounded-lg border border-border bg-muted p-3">
-            <label class="flex items-start gap-2.5" :class="libraryMode === 'some' ? 'cursor-not-allowed' : 'cursor-pointer'">
+          <ApiKeySharingField v-if="isMcp" v-model="sharePersonal" />
+
+          <div v-if="ownerIsSuperuser && !isMcp" class="rounded-lg border border-border bg-muted p-3">
+            <label class="flex items-start gap-2.5" :class="libraryIds !== null ? 'cursor-not-allowed' : 'cursor-pointer'">
               <input
                 v-model="admin"
                 type="checkbox"
-                :disabled="libraryMode === 'some'"
+                :disabled="libraryIds !== null"
                 :aria-describedby="`${formId}-admin-hint`"
                 class="mt-0.5 size-4 shrink-0 rounded-xs accent-primary"
               />
               <span>
                 <span class="block text-sm font-medium text-foreground">{{ t('apiKeys.create.admin') }}</span>
                 <span :id="`${formId}-admin-hint`" class="settings-hint block">
-                  {{ libraryMode === 'some' ? t('apiKeys.create.adminWithLibraries') : t('apiKeys.create.adminHint') }}
+                  {{ libraryIds !== null ? t('apiKeys.create.adminWithLibraries') : t('apiKeys.create.adminHint') }}
                 </span>
               </span>
             </label>
@@ -271,7 +247,7 @@ function handleSubmit() {
             </p>
           </div>
 
-          <fieldset v-if="!admin" class="space-y-2">
+          <fieldset v-if="!admin && !isMcp" class="space-y-2">
             <legend class="settings-label">{{ t('apiKeys.create.permissions') }}</legend>
             <p class="settings-hint">{{ t('apiKeys.create.permissionsHint') }}</p>
             <p v-if="!hasGrantablePermissions" class="text-sm text-muted-foreground">{{ t('apiKeys.create.noPermissions') }}</p>

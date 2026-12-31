@@ -97,6 +97,7 @@ const ADMIN_ROUTES: Record<AdminTab, string> = {
   'server-fonts': 'settings-admin-server-fonts',
   tts: 'settings-admin-tts',
   'api-keys': 'settings-admin-api-keys',
+  mcp: 'settings-admin-mcp',
 }
 
 const SYSTEM_ROUTES: Record<SystemTab, string> = {
@@ -504,6 +505,17 @@ export const routes: RouteRecordRaw[] = [
             },
           },
           {
+            path: 'admin/mcp',
+            name: 'settings-admin-mcp',
+            component: () => import('@/features/mcp/McpAdminSettings.vue'),
+            meta: {
+              maxWidth: 'max-w-3xl',
+              requiredPermission: Permission.ManageAppSettings,
+              permissionFallback: 'settings-account-profile',
+              title: () => t('titles.admin.mcp'),
+            },
+          },
+          {
             path: 'admin/server-fonts',
             name: 'settings-admin-server-fonts',
             component: () => import('@/features/settings/ServerFontsSettings.vue'),
@@ -896,6 +908,12 @@ export const routes: RouteRecordRaw[] = [
       remountOnParamChange: true,
       title: (to) => `${t('titles.readPrefix')} · ${fallbackById('titles.book', numericParam(to, 'bookId'))}`,
     },
+  },
+  {
+    path: '/mcp/authorize',
+    name: 'mcp-authorize',
+    component: () => import('@/features/mcp/McpAuthorizePage.vue'),
+    meta: { title: () => t('titles.mcpAuthorize') },
   },
   {
     path: '/login',

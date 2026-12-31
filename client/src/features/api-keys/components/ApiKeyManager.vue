@@ -2,7 +2,14 @@
 import { computed, nextTick, onMounted, ref, toRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { KeyRound, Pencil, Plus, RefreshCw, Trash2, TriangleAlert } from '@lucide/vue'
-import { API_KEY_MAX_ACTIVE_PER_USER, API_KEY_NAME_MAX_LENGTH, Permission, type ApiKeySummary, type CreateApiKeyRequest } from '@bookorbit/types'
+import {
+  API_KEY_MAX_ACTIVE_PER_USER,
+  API_KEY_NAME_MAX_LENGTH,
+  Permission,
+  type ApiKeySummary,
+  type CreateApiKeyRequest,
+  type CreatedApiKey,
+} from '@bookorbit/types'
 import { Button } from '@/components/ui/button'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import StatusPill from '@/features/admin/components/StatusPill.vue'
@@ -10,6 +17,7 @@ import type { StatusPillTone } from '@/features/admin/lib/status-pill-styles'
 import { permissionLabel } from '@/features/admin/lib/permission-labels'
 import { formatDate, formatList, formatNumber, formatRelativeTimeFromNow } from '@/i18n/formatters'
 import { errorMessage } from '@/lib/api-json'
+import { useMcpSettings } from '@/features/mcp/composables/useMcpSettings'
 import { useApiKeys } from '../composables/useApiKeys'
 import { apiKeyState, maskedToken, type ApiKeyState } from '../lib/api-key-options'
 import ApiKeyCreateDialog from './ApiKeyCreateDialog.vue'
@@ -36,6 +44,8 @@ const { keys, settings, loading, loaded, error, load, loadSettings, create, rena
   toRef(props, 'ownerId'),
 )
 
+const { settings: mcp, load: loadMcp } = useMcpSettings()
+
 const SUMMARY_LIMIT = 3
 
 const issuing = computed(() => props.ownerId !== null)
@@ -56,6 +66,7 @@ interface KeyRow {
   stateLabel: string
   stateTone: StatusPillTone
   token: string
+  isMcp: boolean
   accessLabel: string
   permissions: string
   libraries: string
@@ -71,6 +82,7 @@ function summarize(labels: string[], countKey: string): string {
 }
 
 function describePermissions(key: ApiKeySummary): string {
+  if (key.audience === 'mcp') return key.sharePersonal ? t('mcp.sharing.included') : t('mcp.sharing.excluded')
   if (key.admin) return t('apiKeys.list.permissionsAdmin')
   if (key.permissions.length === 0) return t('apiKeys.list.permissionsNone')
   return summarize(
@@ -110,8 +122,9 @@ function toRow(key: ApiKeySummary): KeyRow {
     state,
     stateLabel: t(`apiKeys.state.${state}`),
     stateTone: STATE_TONES[state],
-    token: maskedToken(key.hint),
-    accessLabel: t(`apiKeys.access.${key.access}`),
+    token: key.connectedApp === null ? maskedToken(key.hint) : t('apiKeys.list.connectedApp', { host: key.connectedApp }),
+    isMcp: key.audience === 'mcp',
+    accessLabel: key.audience === 'mcp' ? t('apiKeys.list.mcpBadge') : t(`apiKeys.access.${key.access}`),
     permissions: describePermissions(key),
     libraries: describeLibraries(key),
     created: describeCreated(key),
@@ -131,7 +144,9 @@ const actionError = ref<string | null>(null)
 const createOpen = ref(false)
 const createBusy = ref(false)
 const createError = ref<string | null>(null)
-const revealed = ref<{ token: string; name: string } | null>(null)
+const revealed = ref<CreatedApiKey | null>(null)
+
+const revealedMcpUrl = computed(() => (revealed.value?.key.audience === 'mcp' ? (mcp.value?.url ?? null) : null))
 
 function openCreate() {
   createError.value = null
@@ -148,7 +163,7 @@ async function submitCreate(request: CreateApiKeyRequest) {
   try {
     const created = await create(request)
     createOpen.value = false
-    revealed.value = { token: created.token, name: created.key.name }
+    revealed.value = created
   } catch (reason) {
     createError.value = errorMessage(reason, 'apiKeys.errors.create')
   } finally {
@@ -268,7 +283,7 @@ async function confirmPending() {
   try {
     if (action.kind === 'regenerate') {
       const created = await regenerate(action.key.id)
-      revealed.value = { token: created.token, name: created.key.name }
+      revealed.value = created
     } else if (action.kind === 'revoke') {
       await revoke(action.key.id)
       announcement.value = t('apiKeys.announce.revoked', { name: action.key.name })
@@ -295,7 +310,7 @@ watch(
 )
 
 onMounted(() => {
-  void Promise.all([load(), loadSettings()])
+  void Promise.all([load(), loadSettings(), loadMcp()])
 })
 </script>
 
@@ -381,11 +396,13 @@ onMounted(() => {
                 <StatusPill tone="neutral">{{ row.accessLabel }}</StatusPill>
                 <StatusPill v-if="row.key.admin" tone="danger">{{ t('apiKeys.list.adminBadge') }}</StatusPill>
               </div>
-              <p class="mt-1 font-mono text-xs text-muted-foreground" dir="ltr">{{ row.token }}</p>
+              <p v-if="row.key.connectedApp !== null" class="mt-1 text-xs text-muted-foreground">{{ row.token }}</p>
+              <p v-else class="mt-1 font-mono text-xs text-muted-foreground" dir="ltr">{{ row.token }}</p>
+              <p v-if="row.isMcp && mcp?.enabled === false" class="mt-1 text-xs text-[var(--pill-warning)]">{{ t('apiKeys.list.mcpOff') }}</p>
 
               <dl class="mt-2 grid gap-x-6 gap-y-1 text-xs sm:grid-cols-2">
                 <div class="flex min-w-0 gap-1.5">
-                  <dt class="shrink-0 text-muted-foreground">{{ t('apiKeys.list.permissions') }}</dt>
+                  <dt class="shrink-0 text-muted-foreground">{{ row.isMcp ? t('mcp.sharing.heading') : t('apiKeys.list.permissions') }}</dt>
                   <dd class="min-w-0 text-foreground">{{ row.permissions }}</dd>
                 </div>
                 <div class="flex min-w-0 gap-1.5">
@@ -421,7 +438,7 @@ onMounted(() => {
                 {{ t('apiKeys.actions.rename') }}
               </Button>
               <Button
-                v-if="!issuing && enabled && ownerPermitted"
+                v-if="!issuing && enabled && ownerPermitted && row.key.connectedApp === null"
                 variant="ghost"
                 size="sm"
                 type="button"
@@ -452,7 +469,7 @@ onMounted(() => {
         <ul class="settings-card">
           <li v-for="row in revokedRows" :key="row.key.id" class="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2.5 text-xs md:px-5">
             <span class="min-w-0 truncate text-sm text-muted-foreground line-through">{{ row.key.name }}</span>
-            <span class="font-mono text-muted-foreground" dir="ltr">{{ row.token }}</span>
+            <span class="text-muted-foreground" :class="row.key.connectedApp === null ? 'font-mono' : ''">{{ row.token }}</span>
             <span class="text-muted-foreground md:ms-auto">{{ row.expiry }}</span>
           </li>
         </ul>
@@ -466,13 +483,14 @@ onMounted(() => {
       :owner-permissions="ownerPermissions"
       :libraries="libraries"
       :issuing="issuing"
+      :mcp-enabled="mcp?.enabled ?? false"
       :busy="createBusy"
       :error="createError"
       @submit="submitCreate"
       @cancel="closeCreate"
     />
 
-    <ApiKeyRevealDialog :token="revealed?.token ?? null" :key-name="revealed?.name ?? ''" @close="closeReveal" />
+    <ApiKeyRevealDialog :token="revealed?.token ?? null" :key-name="revealed?.key.name ?? ''" :mcp-url="revealedMcpUrl" @close="closeReveal" />
 
     <ConfirmDialog
       :open="pending !== null"

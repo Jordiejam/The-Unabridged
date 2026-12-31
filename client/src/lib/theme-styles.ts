@@ -114,6 +114,7 @@ export const STANDALONE_ROUTE_PREFIXES = [
   '/reset-password',
   '/oauth2-callback',
   '/magic',
+  '/mcp/authorize',
 ] as const
 
 export function isAppShellPath(path: string): boolean {
