@@ -19,6 +19,6 @@ import { UserApiKeyController } from './user-api-key.controller';
   imports: [CommonModule, AppSettingsModule, UserModule],
   controllers: [ApiKeyController, UserApiKeyController],
   providers: [ApiKeyRepository, ApiKeyService, ApiKeyAuthenticator, ApiKeyFailureLimiter, ApiKeyCleanupJob],
-  exports: [ApiKeyAuthenticator],
+  exports: [ApiKeyAuthenticator, ApiKeyService],
 })
 export class ApiKeyModule {}

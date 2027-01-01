@@ -11,6 +11,9 @@ export type AudiobookConversionMethod = (typeof AUDIOBOOK_CONVERSION_METHODS)[nu
 export const AUDIOBOOK_CONVERSION_BITRATES_KBPS = [48, 64, 96, 128, 192] as const;
 export type AudiobookConversionBitrate = (typeof AUDIOBOOK_CONVERSION_BITRATES_KBPS)[number];
 
+/** Extra free space required beyond the estimated M4B output size on work and library disks. */
+export const AUDIOBOOK_CONVERSION_FREE_SPACE_MARGIN_BYTES = 256 * 1024 * 1024;
+
 /** Why a book cannot be converted now. */
 export const AUDIOBOOK_CONVERSION_BLOCKERS = [
   "too_few_tracks",

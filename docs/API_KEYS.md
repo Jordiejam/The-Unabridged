@@ -45,6 +45,8 @@ Every key is created with these settings. Only the name can be changed afterward
 
 **Libraries** limit a key to the chosen libraries. Everything that lists, searches, or opens books respects that limit, as it does for the owner's own library access, and so do the routes that change, scan, or delete a library or manage who can use it.
 
+**MCP keys** are a separate kind, offered while the [MCP server](MCP.md) is on. They work only at the MCP address, are always read only, and take no permissions or administrator access. Apps connected by signing in are listed with the keys and count toward the same limit, but have no secret to regenerate.
+
 **Administrator** gives the key the owner's superuser access. It is the only way a key gets superuser power, and it cannot be combined with a library limit. A superuser's key without it behaves like a regular user's key.
 
 Keys survive password changes and signing out of other sessions. Revoke a key to stop it.
@@ -106,5 +108,7 @@ Errors carry an `errorCode` in the response body so clients can react without ma
 | `API_KEY_EXPIRY_EXCEEDS_CAP`   | 400       | The expiry is longer than the server allows. `errorMeta.cap` holds the limit in days.     |
 | `API_KEY_ADMIN_WITH_LIBRARIES` | 400       | Administrator access cannot be combined with a library limit.                             |
 | `API_KEY_OWNER_NOT_PERMITTED`  | 400       | The owner is suspended or lacks the `api_keys` permission.                                |
+| `API_KEY_AUDIENCE_MISMATCH`    | 400       | A setting was sent that this kind of key cannot have, such as permissions for an MCP key. |
+| `API_KEY_CONNECTED_APP`        | 400       | A connected app has no secret to regenerate.                                              |
 
 An unknown, expired, revoked, or malformed key answers `401` without a code.

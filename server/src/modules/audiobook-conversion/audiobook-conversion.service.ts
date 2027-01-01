@@ -45,6 +45,8 @@ const TICK_MS = 2_000;
 const PROGRESS_INTERVAL_MS = 1_000;
 const PURGE_INTERVAL_MS = 60 * 60_000;
 const MAX_ATTEMPTS = 3;
+const SHUTDOWN_WAIT_MS = 15_000;
+const SPACE_BLOCKERS = new Set(['insufficient_work_space', 'insufficient_library_space']);
 
 /** Converts one audiobook at a time, in the order they were asked for. */
 @Injectable()
@@ -53,6 +55,7 @@ export class AudiobookConversionService implements OnModuleInit, OnModuleDestroy
   private readonly idlePoll = new IdlePoll();
   private timer: NodeJS.Timeout | null = null;
   private running: { jobId: string; stop: AbortController } | null = null;
+  private activeRun: Promise<void> | null = null;
   private ticking = false;
   private stopped = false;
 
@@ -82,12 +85,14 @@ export class AudiobookConversionService implements OnModuleInit, OnModuleDestroy
 
   async start(bookId: number, request: StartAudiobookConversionDto, user: RequestUser): Promise<AudiobookConversionJob> {
     await this.books.verifyBookAccess(bookId, user, 'editor');
-    const preview = await this.planner.preview(bookId);
-    const [blocker] = preview.blockers;
-    if (blocker) throw new ConflictException({ message: 'This audiobook cannot be converted.', errorCode: blocker });
+    const preview = await this.planner.preview(bookId, request);
+    const nonSpaceBlocker = preview.blockers.find((blocker) => !SPACE_BLOCKERS.has(blocker));
+    if (nonSpaceBlocker) throw new ConflictException({ message: 'This audiobook cannot be converted.', errorCode: nonSpaceBlocker });
     if (request.method === 'copy' && !preview.canCopy) {
       throw new BadRequestException('These tracks cannot be joined without encoding them again');
     }
+    const [spaceBlocker] = preview.blockers;
+    if (spaceBlocker) throw new ConflictException({ message: 'This audiobook cannot be converted.', errorCode: spaceBlocker });
     const job = await this.repository.enqueue({
       bookId,
       userId: user.id,
@@ -131,10 +136,21 @@ export class AudiobookConversionService implements OnModuleInit, OnModuleDestroy
     this.timer.unref();
   }
 
-  onModuleDestroy(): void {
+  async onModuleDestroy(): Promise<void> {
     this.stopped = true;
     if (this.timer) clearInterval(this.timer);
     this.running?.stop.abort(new ConversionShutdownError());
+    if (this.activeRun) {
+      let timeout: NodeJS.Timeout | undefined;
+      await Promise.race([
+        this.activeRun.catch(() => undefined),
+        new Promise<void>((resolve) => {
+          timeout = setTimeout(resolve, SHUTDOWN_WAIT_MS);
+          timeout.unref();
+        }),
+      ]);
+      if (timeout) clearTimeout(timeout);
+    }
   }
 
   async tick(): Promise<void> {
@@ -144,8 +160,17 @@ export class AudiobookConversionService implements OnModuleInit, OnModuleDestroy
     this.ticking = true;
     try {
       const job = await this.repository.claim();
-      if (!job) deferIfIdle();
-      else await this.run(job);
+      if (!job) {
+        deferIfIdle();
+        return;
+      }
+      const runPromise = this.run(job);
+      this.activeRun = runPromise;
+      try {
+        await runPromise;
+      } finally {
+        this.activeRun = null;
+      }
     } catch (error) {
       this.logger.warn(`[${EVENT}] [fail] ${describeError(error)} - conversion queue not read`);
     } finally {
@@ -155,7 +180,7 @@ export class AudiobookConversionService implements OnModuleInit, OnModuleDestroy
 
   async recover(): Promise<void> {
     try {
-      for (const job of await this.repository.findWithMoves()) await this.recoverMoves(job);
+      for (const job of await this.repository.findNeedingRecovery()) await this.recoverMoves(job);
       const requeued = await this.repository.requeueInterrupted(MAX_ATTEMPTS);
       const removed = await this.workspace.removeAllExcept(await this.repository.findUnfinishedIds());
       if (requeued + removed > 0) {
@@ -233,7 +258,7 @@ export class AudiobookConversionService implements OnModuleInit, OnModuleDestroy
     await this.enterPhase(job, 'tagging');
     const totalMs = Math.round(sum(trackMs));
     const chapters = chaptersInFile(plan, trackMs, totalMs);
-    const { title } = await this.fileWrite.tagGeneratedAudiobook(job.bookId, output, toSpans(chapters, totalMs));
+    const { title } = await this.fileWrite.tagGeneratedAudiobook(job.bookId, output, toSpans(chapters, totalMs), signal);
     signal.throwIfAborted();
 
     await this.converter.verify(

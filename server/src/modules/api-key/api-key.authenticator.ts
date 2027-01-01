@@ -6,6 +6,7 @@ import {
   RESTRICTIVE_PERMISSIONS,
   type ApiKeyAccess,
   type ApiKeyErrorCode,
+  type ApiKeyIssuedAudience,
 } from '@bookorbit/types';
 
 import { PermissionService } from '../../common/services/permission.service';
@@ -52,8 +53,9 @@ export function narrowToApiKey(owner: RequestUser, key: ApiKeyRecord): RequestUs
       kind: 'api_key',
       keyId: key.id,
       keyName: key.name,
-      audience: 'api',
+      audience: key.audience as ApiKeyIssuedAudience,
       access: key.access as ApiKeyAccess,
+      sharePersonal: key.sharePersonal,
       libraryIds: key.libraryLimited ? key.libraryIds : null,
       ownerIsSuperuser: owner.isSuperuser,
     },
@@ -72,10 +74,28 @@ export class ApiKeyAuthenticator {
     private readonly limiter: ApiKeyFailureLimiter,
   ) {}
 
-  async authenticate(token: string, address: string | null): Promise<RequestUser> {
+  /** `audience` is the door being knocked on: a key made for one is refused at the other. */
+  authenticate(token: string, address: string | null, audience: ApiKeyIssuedAudience = 'api'): Promise<RequestUser> {
+    return this.limited(address, () => this.verify(token, address, audience));
+  }
+
+  /**
+   * An app connected through OAuth, whose tokens live outside this module: `resolve` finds the key
+   * its token belongs to, or null for a token that is unknown or expired.
+   */
+  authenticateConnection(address: string | null, resolve: () => Promise<{ keyId: number; ownerId: number } | null>): Promise<RequestUser> {
+    return this.limited(address, async () => {
+      await this.assertEnabled();
+      const found = await resolve();
+      if (!found) throw new ApiKeyRefusal('unknown', null);
+      return this.admit(await this.repo.findOwned(found.ownerId, found.keyId), address, 'mcp');
+    });
+  }
+
+  private async limited(address: string | null, verify: () => Promise<RequestUser>): Promise<RequestUser> {
     this.limiter.assertNotBlocked(address);
     try {
-      return await this.verify(token, address);
+      return await verify();
     } catch (err) {
       if (err instanceof ApiKeyRefusal) {
         this.limiter.recordFailure(address);
@@ -92,28 +112,33 @@ export class ApiKeyAuthenticator {
    * such as a bulk run. The same checks as a presented key, without a token, the failure limiter or
    * a last-used update; null whenever the key could no longer authenticate.
    */
-  async actorForStoredKey(keyId: number, ownerId: number): Promise<RequestUser | null> {
+  async actorForStoredKey(keyId: number, ownerId: number, audience: ApiKeyIssuedAudience = 'api'): Promise<RequestUser | null> {
     const settings = await this.appSettings.getApiKeySettings();
     if (!settings.enabled) return null;
     const key = await this.repo.findOwned(ownerId, keyId);
-    if (!key || key.revokedAt || key.audience !== 'api') return null;
+    if (!key || key.revokedAt || key.audience !== audience) return null;
     if (key.expiresAt && key.expiresAt.getTime() <= Date.now()) return null;
     const owner = await this.authService.findActingUser(key.userId);
     if (!owner || !this.permissions.userHas(owner, Permission.ApiKeys)) return null;
     return narrowToApiKey(owner, key);
   }
 
-  private async verify(token: string, address: string | null): Promise<RequestUser> {
+  private async verify(token: string, address: string | null, audience: ApiKeyIssuedAudience): Promise<RequestUser> {
     if (!hasValidApiKeyChecksum(token)) throw new ApiKeyRefusal('malformed', null);
+    await this.assertEnabled();
+    return this.admit(await this.repo.findByHash(hashApiKeyToken(token)), address, audience);
+  }
 
+  private async assertEnabled(): Promise<void> {
     const settings = await this.appSettings.getApiKeySettings();
     if (!settings.enabled) throw new ApiKeyRefusal('disabled', null, 'API_KEYS_DISABLED');
+  }
 
-    const key = await this.repo.findByHash(hashApiKeyToken(token));
+  private async admit(key: ApiKeyRecord | null, address: string | null, audience: ApiKeyIssuedAudience): Promise<RequestUser> {
     if (!key) throw new ApiKeyRefusal('unknown', null);
     if (key.revokedAt) throw new ApiKeyRefusal('revoked', key.id);
     if (key.expiresAt && key.expiresAt.getTime() <= Date.now()) throw new ApiKeyRefusal('expired', key.id);
-    if (key.audience !== 'api') throw new ApiKeyRefusal('audience', key.id);
+    if (key.audience !== audience) throw new ApiKeyRefusal('audience', key.id);
 
     const owner = await this.authService.findActingUser(key.userId);
     if (!owner) throw new ApiKeyRefusal('owner_inactive', key.id);

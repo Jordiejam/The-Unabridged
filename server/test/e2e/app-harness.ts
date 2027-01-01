@@ -20,6 +20,7 @@ import { registerDeclaredCompressionOptOuts } from '../../src/common/utils/boots
 import { DB } from '../../src/db';
 import * as schema from '../../src/db/schema';
 import { books, bookFiles, libraries, libraryFolders, scanJobs } from '../../src/db/schema';
+import { MCP_ROOT_ROUTES } from '../../src/modules/mcp/mcp.constants';
 import { MetadataService } from '../../src/modules/metadata/metadata.service';
 import { allowAppAttest } from './allow-app-attest';
 import {
@@ -155,7 +156,7 @@ export async function createE2EContext(
   const moduleFixture = await (options.realAppAttest ? builder : allowAppAttest(builder)).compile();
 
   const app = moduleFixture.createNestApplication<NestFastifyApplication>(new FastifyAdapter());
-  app.setGlobalPrefix('api/v1');
+  app.setGlobalPrefix('api/v1', { exclude: MCP_ROOT_ROUTES });
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true,

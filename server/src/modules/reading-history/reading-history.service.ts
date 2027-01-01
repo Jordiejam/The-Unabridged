@@ -24,6 +24,13 @@ const MARKS_PREVIEW = { highlights: 3, journal: 2 };
 
 const pad = (value: number) => String(value).padStart(2, '0');
 
+/** What a caller inside the server may ask for beyond the History page: any span of days, and a lowest rating. */
+export interface ReadingHistoryListOptions extends ReadingHistoryQueryDto {
+  /** Takes the place of `year` and `quarter`. */
+  period?: ReadingHistoryPeriod;
+  minRating?: number;
+}
+
 @Injectable()
 export class ReadingHistoryService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(ReadingHistoryService.name);
@@ -76,10 +83,11 @@ export class ReadingHistoryService implements OnModuleInit, OnModuleDestroy {
     return { from: `${query.year}-${pad(firstMonth)}-01`, until };
   }
 
-  async list(user: RequestUser, query: ReadingHistoryQueryDto): Promise<ReadingHistoryPage> {
+  async list(user: RequestUser, query: ReadingHistoryListOptions): Promise<ReadingHistoryPage> {
     const scope = await this.scope(user, query.bookId ?? null, query.libraryId);
     const filter = {
-      period: this.period(query),
+      period: query.period ?? this.period(query),
+      minRating: query.minRating ?? null,
       outcomes: query.outcomes?.length ? [...new Set(query.outcomes)] : ['completed' as const],
       search: query.search?.trim() || null,
       bookId: query.bookId ?? null,

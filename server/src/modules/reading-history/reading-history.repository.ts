@@ -58,6 +58,7 @@ export interface ReadingHistoryPeriod {
 export interface ReadingHistoryListFilter {
   period: ReadingHistoryPeriod;
   outcomes: ReadingAttemptOutcome[];
+  minRating: number | null;
   search: string | null;
   bookId: number | null;
   sort: ReadingHistorySort;
@@ -162,8 +163,10 @@ export class ReadingHistoryRepository {
   }
 
   private periodClause(period: ReadingHistoryPeriod): SQL | undefined {
-    if (!period.from || !period.until) return undefined;
-    return sql`${readingAttempts.endedOn} >= ${period.from} and ${readingAttempts.endedOn} < ${period.until}`;
+    return and(
+      period.from === null ? undefined : sql`${readingAttempts.endedOn} >= ${period.from}`,
+      period.until === null ? undefined : sql`${readingAttempts.endedOn} < ${period.until}`,
+    );
   }
 
   private outcomeClause(outcomes: ReadingAttemptOutcome[]): SQL {
@@ -172,6 +175,11 @@ export class ReadingHistoryRepository {
       outcomes.map((outcome) => sql`${outcome}`),
       sql`, `,
     )})`;
+  }
+
+  private minRatingClause(userId: number, minRating: number | null): SQL | undefined {
+    if (minRating === null) return undefined;
+    return sql`coalesce(${this.exactRating(userId)}, ${this.rating(userId)}) >= ${minRating}`;
   }
 
   private searchClause(search: string | null): SQL | undefined {
@@ -193,6 +201,7 @@ export class ReadingHistoryRepository {
       sql`${readingAttempts.deletedAt} is null`,
       this.outcomeClause(filter.outcomes),
       this.periodClause(filter.period),
+      this.minRatingClause(scope.userId, filter.minRating),
       this.searchClause(filter.search),
       filter.bookId === null ? undefined : sql`${readingAttempts.bookId} = ${filter.bookId}`,
       this.scopeClause(scope),

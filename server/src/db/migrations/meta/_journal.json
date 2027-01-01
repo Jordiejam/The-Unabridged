@@ -1391,8 +1391,22 @@
     {
       "idx": 198,
       "version": "7",
-      "when": 1798714736576,
-      "tag": "0198_add_audiobook_conversions",
+      "when": 1798715805810,
+      "tag": "0198_add_indexer_search_timeout",
+      "breakpoints": true
+    },
+    {
+      "idx": 199,
+      "version": "7",
+      "when": 1798832150261,
+      "tag": "0199_add_mcp_server",
+      "breakpoints": true
+    },
+    {
+      "idx": 200,
+      "version": "7",
+      "when": 1798832416891,
+      "tag": "0200_add_audiobook_conversions",
       "breakpoints": true
     }
   ]

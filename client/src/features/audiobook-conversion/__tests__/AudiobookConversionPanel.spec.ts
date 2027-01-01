@@ -108,4 +108,30 @@ describe('AudiobookConversionPanel', () => {
     expect(button('restore')).not.toBeNull()
     expect(button('delete-originals')).toBeNull()
   })
+
+  it('updates disk space blockers when the chosen bitrate changes', async () => {
+    // 1000s at 48 kbps = 6 MB; at 192 kbps = 24 MB. Margin is 256 MiB.
+    const margin = 256 * 1024 * 1024
+    await show(
+      null,
+      {},
+      makePreview({
+        totalDurationMs: 1_000_000,
+        defaultBitrateKbps: 48,
+        workFreeBytes: 2 * 10 * 1024 * 1024 + margin,
+        libraryFreeBytes: 1e12,
+      }),
+    )
+    button('open')!.click()
+    await flushPromises()
+    expect(button('start')!.disabled).toBe(false)
+    expect(button('blockers')).toBeNull()
+
+    const select = button('bitrate') as unknown as HTMLSelectElement
+    select.value = '192'
+    select.dispatchEvent(new Event('change'))
+    await flushPromises()
+    expect(button('blockers')).not.toBeNull()
+    expect(button('start')!.disabled).toBe(true)
+  })
 })

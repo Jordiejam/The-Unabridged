@@ -39,6 +39,8 @@ function key(overrides: Partial<ApiKeyRecord> = {}): ApiKeyRecord {
     access: 'write',
     permissions: [Permission.LibraryDownload],
     admin: false,
+    sharePersonal: false,
+    oauthClientId: null,
     libraryLimited: false,
     libraryIds: [],
     expiresAt: null,
@@ -86,6 +88,7 @@ describe('narrowToApiKey', () => {
       keyName: 'sync script',
       audience: 'api',
       access: 'write',
+      sharePersonal: false,
       libraryIds: null,
       ownerIsSuperuser: false,
     });
@@ -117,6 +120,28 @@ describe('ApiKeyAuthenticator', () => {
     expect(repo.findByHash).toHaveBeenCalledWith(hashApiKeyToken(token));
     expect(repo.touchLastUsed).toHaveBeenCalledWith(9, '10.0.0.1');
     expect(user).toMatchObject({ id: 5, permissions: [Permission.LibraryDownload], credential: { kind: 'api_key', keyId: 9 } });
+  });
+
+  it('opens only the door a key was made for', async () => {
+    const mcpKey = key({ audience: 'mcp', access: 'read', permissions: [], sharePersonal: true });
+    const { authenticator, limiter } = setup(mcpKey);
+    await expect(authenticator.authenticate(token, null)).rejects.toBeInstanceOf(UnauthorizedException);
+    await expect(authenticator.authenticate(token, null, 'mcp')).resolves.toMatchObject({ credential: { audience: 'mcp', sharePersonal: true } });
+    await expect(setup().authenticator.authenticate(token, null, 'mcp')).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(() => limiter.assertNotBlocked(null)).not.toThrow();
+  });
+
+  it('checks the key behind a connected app like any other, and refuses an unknown token', async () => {
+    const connection = { audience: 'mcp', access: 'read', oauthClientId: 'https://app.example/client' };
+    const found = () => Promise.resolve({ keyId: 9, ownerId: 5 });
+    await expect(setup(key(connection)).authenticator.authenticateConnection('10.0.0.1', found)).resolves.toMatchObject({ id: 5 });
+    await expect(setup(key(connection)).authenticator.authenticateConnection(null, () => Promise.resolve(null))).rejects.toBeInstanceOf(
+      UnauthorizedException,
+    );
+    const revoked = setup(key({ ...connection, revokedAt: new Date() }));
+    await expect(revoked.authenticator.authenticateConnection(null, found)).rejects.toBeInstanceOf(UnauthorizedException);
+    const off = setup(key(connection), owner(), false);
+    await expect(off.authenticator.authenticateConnection(null, found)).rejects.toMatchObject({ response: { errorCode: 'API_KEYS_DISABLED' } });
   });
 
   it('refuses a malformed key without a query', async () => {

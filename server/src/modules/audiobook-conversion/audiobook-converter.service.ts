@@ -117,6 +117,9 @@ export class AudiobookConverterService {
 
   private async copy({ tracks, folder, output, signal, onProgress }: ConvertRequest, probes: TrackProbe[]): Promise<number[]> {
     if (!canCopyTracks(probes)) throw new AudiobookConversionError('sources_changed', 'The tracks can no longer be joined without encoding');
+    if (tracks.some(({ path }) => /[\r\n]/.test(path))) {
+      throw new AudiobookConversionError('unreadable_track', 'A track path contains a line break and cannot be copied directly');
+    }
     const list = join(folder, 'tracks.txt');
     // FFmpeg reads a quoted path literally except for the quote itself.
     await writeFile(list, `ffconcat version 1.0\n${tracks.map(({ path }) => `file '${path.replaceAll("'", "'\\''")}'\n`).join('')}`);

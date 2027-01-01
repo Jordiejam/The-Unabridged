@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { and, asc, desc, eq, inArray, isNotNull, isNull, lt, sql, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNotNull, isNull, lt, ne, or, sql, type SQL } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import type { AudiobookChapter, AudiobookConversionErrorCode, AudiobookConversionPhase } from '@bookorbit/types';
 
@@ -130,6 +130,14 @@ export class AudiobookConversionRepository {
     return this.db.select().from(jobs).where(isNotNull(jobs.moves));
   }
 
+  /** Jobs with unfinished moves or staged archives left by a crash before moves were recorded. */
+  findNeedingRecovery(): Promise<AudiobookConversionJobRow[]> {
+    return this.db
+      .select()
+      .from(jobs)
+      .where(or(isNotNull(jobs.moves), and(ne(jobs.status, 'completed'), isNotNull(jobs.archivePath))));
+  }
+
   async findUnfinishedIds(): Promise<string[]> {
     const rows = await this.db
       .select({ id: jobs.id })
@@ -200,7 +208,7 @@ export class AudiobookConversionRepository {
   async purgeEnded(before: Date): Promise<number> {
     const removed = await this.db
       .delete(jobs)
-      .where(and(inArray(jobs.status, ['failed', 'cancelled']), isNull(jobs.moves), lt(jobs.finishedAt, before)))
+      .where(and(inArray(jobs.status, ['failed', 'cancelled']), isNull(jobs.moves), isNull(jobs.archivePath), lt(jobs.finishedAt, before)))
       .returning({ id: jobs.id });
     return removed.length;
   }

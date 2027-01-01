@@ -1,7 +1,15 @@
 import { computed, nextTick, reactive, ref, type Ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { toast } from 'vue-sonner'
-import { BOOK_REQUEST_MEDIA_KINDS, INDEXER_ADAPTER_TYPES, MAX_INDEXER_SEED_TIME_MINUTES, pickUnusedIndexerColor } from '@bookorbit/types'
+import {
+  BOOK_REQUEST_MEDIA_KINDS,
+  DEFAULT_INDEXER_SEARCH_TIMEOUT_SECONDS,
+  INDEXER_ADAPTER_TYPES,
+  MAX_INDEXER_SEARCH_TIMEOUT_SECONDS,
+  MAX_INDEXER_SEED_TIME_MINUTES,
+  MIN_INDEXER_SEARCH_TIMEOUT_SECONDS,
+  pickUnusedIndexerColor,
+} from '@bookorbit/types'
 import { formatNumber } from '@/i18n/formatters'
 import { useSettingsDraft } from './useSettingsDraft'
 import type {
@@ -46,6 +54,7 @@ export interface IndexerDraft {
   searchedMediaKinds: BookRequestMediaKind[]
   /** Positive here too, for the same reason: the form asks whether the source is given the ISBN. */
   searchByIsbn: boolean
+  searchTimeoutSeconds: string
   /** Keyed by the adapter's own declared field names, so a plugin's fields round-trip unchanged. */
   settings: Record<string, unknown>
   resolvers: string[]
@@ -53,7 +62,7 @@ export interface IndexerDraft {
 }
 
 /** The fields a save can be rejected for, so the diagnosis lands on the box that caused it. */
-export type FieldKey = 'name' | 'baseUrl' | 'credential' | 'seedRatioGoal' | 'seedTimeMinutes'
+export type FieldKey = 'name' | 'baseUrl' | 'credential' | 'seedRatioGoal' | 'seedTimeMinutes' | 'searchTimeoutSeconds'
 
 /**
  * Server codes carry the copy; the English `message` is a last resort for anything unmapped, which
@@ -164,6 +173,7 @@ export function useIndexerDraft(options: IndexerDraftOptions) {
       categories: toCategoryDraft(adapter?.defaultCategories ?? { ebook: [], audiobook: [] }),
       searchedMediaKinds: [...BOOK_REQUEST_MEDIA_KINDS],
       searchByIsbn: true,
+      searchTimeoutSeconds: String(DEFAULT_INDEXER_SEARCH_TIMEOUT_SECONDS),
       settings: defaultSettings(adapter),
       resolvers: [],
       proxyUrl: '',
@@ -218,6 +228,7 @@ export function useIndexerDraft(options: IndexerDraftOptions) {
       categories: toCategoryDraft(indexer.categories),
       searchedMediaKinds: BOOK_REQUEST_MEDIA_KINDS.filter((mediaKind) => !indexer.disabledMediaKinds.includes(mediaKind)),
       searchByIsbn: !indexer.isbnSearchDisabled,
+      searchTimeoutSeconds: String(indexer.searchTimeoutSeconds),
       settings: normalizeDeclaredSettings(adapter, { ...defaultSettings(adapter), ...indexer.settings }),
       resolvers: [...(indexer.networkProfile?.resolvers ?? [])],
       proxyUrl: indexer.networkProfile?.proxyUrl ?? '',
@@ -243,6 +254,12 @@ export function useIndexerDraft(options: IndexerDraftOptions) {
 
   function handleBaseUrlInput() {
     clearFieldError('baseUrl')
+  }
+
+  function handleSearchTimeoutInput(event: Event) {
+    if (!draft.value) return
+    draft.value.searchTimeoutSeconds = (event.target as HTMLInputElement).value
+    clearFieldError('searchTimeoutSeconds')
   }
 
   type SeedDraftKey = 'seedRatioGoal' | 'seedTimeMinutes'
@@ -470,6 +487,7 @@ export function useIndexerDraft(options: IndexerDraftOptions) {
       },
       disabledMediaKinds: BOOK_REQUEST_MEDIA_KINDS.filter((mediaKind) => !current.searchedMediaKinds.includes(mediaKind)),
       isbnSearchDisabled: !current.searchByIsbn,
+      searchTimeoutSeconds: Number(current.searchTimeoutSeconds),
       settings: current.settings,
       networkProfile: toNetworkProfile(current),
     }
@@ -491,6 +509,12 @@ export function useIndexerDraft(options: IndexerDraftOptions) {
     if (!current.name.trim()) fieldErrors.name = t('settings.system.requests.indexers.errors.nameRequired')
     if (!current.baseUrl.trim()) fieldErrors.baseUrl = t('settings.system.requests.indexers.errors.urlRequired')
     if (currentAdapter.value?.seedsBack) validateSeedDraft(current)
+    if (!validSearchTimeout(current.searchTimeoutSeconds)) {
+      fieldErrors.searchTimeoutSeconds = t('settings.system.requests.indexers.errors.searchTimeout', {
+        min: MIN_INDEXER_SEARCH_TIMEOUT_SECONDS,
+        max: MAX_INDEXER_SEARCH_TIMEOUT_SECONDS,
+      })
+    }
     if (Object.keys(fieldErrors).length > 0) {
       await focusFirstInvalidField()
       return
@@ -516,6 +540,12 @@ export function useIndexerDraft(options: IndexerDraftOptions) {
     }
   }
 
+  function validSearchTimeout(raw: string): boolean {
+    if (!/^\d+$/.test(raw)) return false
+    const value = Number(raw)
+    return value >= MIN_INDEXER_SEARCH_TIMEOUT_SECONDS && value <= MAX_INDEXER_SEARCH_TIMEOUT_SECONDS
+  }
+
   function validRatio(raw: string): boolean {
     if (raw === '') return true
     if (!/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(raw)) return false
@@ -536,6 +566,7 @@ export function useIndexerDraft(options: IndexerDraftOptions) {
     credential: 'indexer-credential',
     seedRatioGoal: 'indexer-seed-ratio',
     seedTimeMinutes: 'indexer-seed-time',
+    searchTimeoutSeconds: 'indexer-search-timeout',
   }
 
   async function focusFirstInvalidField() {
@@ -562,6 +593,7 @@ export function useIndexerDraft(options: IndexerDraftOptions) {
     cancelEdit,
     handleNameInput,
     handleBaseUrlInput,
+    handleSearchTimeoutInput,
     handleSeedRatioInput,
     handleSeedTimeInput,
     seedingAtDefaults,

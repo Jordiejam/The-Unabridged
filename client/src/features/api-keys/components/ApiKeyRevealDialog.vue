@@ -5,13 +5,19 @@ import { Check, Copy, TriangleAlert } from '@lucide/vue'
 import { DialogContent, DialogDescription, DialogOverlay, DialogPortal, DialogRoot, DialogTitle } from 'reka-ui'
 import { Button } from '@/components/ui/button'
 import { copyToClipboard } from '@/lib/clipboard'
+import { mcpAddCommand } from '@/features/mcp/lib/mcp-connection'
 
 /**
  * Shows a new key's token the one time it exists outside the server. The token lives only in the
  * parent's state for as long as this dialog is open; closing it hands control back so the parent
  * drops the token.
  */
-const props = defineProps<{ token: string | null; keyName: string }>()
+const props = defineProps<{
+  token: string | null
+  keyName: string
+  /** The MCP address, for a key that only works there. */
+  mcpUrl?: string | null
+}>()
 
 const emit = defineEmits<{ close: [] }>()
 
@@ -25,6 +31,7 @@ let copiedTimer: ReturnType<typeof setTimeout> | null = null
 const open = computed(() => props.token !== null)
 
 const examples = computed(() => {
+  if (props.mcpUrl) return [mcpAddCommand(props.mcpUrl, true)]
   const origin = window.location.origin
   return [
     `curl -H "Authorization: Bearer $BOOKORBIT_API_KEY" ${origin}/api/v1/auth/me`,
@@ -117,7 +124,7 @@ function handleDone() {
 
         <div class="mt-3 space-y-2">
           <p class="settings-label">{{ t('apiKeys.reveal.examplesTitle') }}</p>
-          <p class="settings-hint">{{ t('apiKeys.reveal.examplesHint') }}</p>
+          <p class="settings-hint">{{ mcpUrl ? t('apiKeys.reveal.mcpHint') : t('apiKeys.reveal.examplesHint') }}</p>
           <pre
             v-for="example in examples"
             :key="example"

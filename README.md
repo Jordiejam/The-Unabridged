@@ -237,6 +237,7 @@ The download is pre-configured with your server URL and credentials, so there is
 
 - **Works behind your login proxy**: Kobo, KOReader and OPDS keep syncing when Cloudflare Access, Authelia or another login proxy sits in front of BookOrbit.
 - **Automate with API keys**: Give scripts and automations their own keys, limited to read-only access, chosen permissions or chosen libraries.
+- **Ask an AI assistant**: Optionally let Claude or another MCP app answer questions about your library and reading history. It can only read. See [MCP server](docs/MCP.md).
 - **Every long task in view**: The Jobs page shows what is running, waiting or failed, with pause, resume, reorder and cancel, and bulk actions keep going after you close the tab.
 
 </details>

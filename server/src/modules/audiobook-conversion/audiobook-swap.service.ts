@@ -120,11 +120,13 @@ export class AudiobookSwapService {
   async recover(job: AudiobookConversionJobRow): Promise<void> {
     const book = await this.requireBook(job.bookId);
     const moves = job.moves ?? [];
-    using _paths = await this.paths.beginFileWrites(
-      moves.flatMap((move) => [move.from, move.to]),
-      [book.libraryId],
-    );
-    await this.rollBack(job.id, moves);
+    if (moves.length > 0) {
+      using _paths = await this.paths.beginFileWrites(
+        moves.flatMap((move) => [move.from, move.to]),
+        [book.libraryId],
+      );
+      await this.rollBack(job.id, moves);
+    }
     // An unfinished swap leaves only its staged M4B in the archive; an undo's archive is still the originals.
     if (job.status !== 'completed' && job.archivePath) await this.dropArchive(job.id, job.archivePath, book.libraryFolderPath);
   }

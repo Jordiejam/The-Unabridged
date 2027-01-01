@@ -14,6 +14,7 @@ import { AppModule } from '../../../src/app.module';
 import { GlobalExceptionFilter } from '../../../src/common/filters/http-exception.filter';
 import { DB } from '../../../src/db';
 import * as schema from '../../../src/db/schema';
+import { MCP_ROOT_ROUTES } from '../../../src/modules/mcp/mcp.constants';
 import { MetadataService } from '../../../src/modules/metadata/metadata.service';
 import { BookDockWatcherService } from '../../../src/modules/book-dock/book-dock-watcher.service';
 import { allowAppAttest } from '../allow-app-attest';
@@ -124,7 +125,7 @@ export async function createAuthorizationMatrixE2EContext(
   const moduleFixture = await (options.stubAppAttest ? allowAppAttest(builder) : builder).compile();
 
   const app = moduleFixture.createNestApplication<NestFastifyApplication>(new FastifyAdapter());
-  app.setGlobalPrefix('api/v1');
+  app.setGlobalPrefix('api/v1', { exclude: MCP_ROOT_ROUTES });
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true,

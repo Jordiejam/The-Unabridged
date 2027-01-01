@@ -36,6 +36,7 @@ export interface AudioMetadataWriteInput {
   metadata: AudioMetadataArg[];
   /** Replaces the file's chapters when given; otherwise they are carried over untouched. */
   chapters?: FileChapterSpan[] | null;
+  signal?: AbortSignal;
 }
 
 @Injectable()
@@ -49,6 +50,7 @@ export class AudioMetadataEmbedder {
   constructor(@Inject(audioToolsConfig.KEY) private readonly config: ConfigType<typeof audioToolsConfig>) {}
 
   async embedMetadata(filePath: string, format: string, input: AudioMetadataWriteInput): Promise<void> {
+    input.signal?.throwIfAborted();
     const dir = dirname(filePath);
     const id = randomUUID();
     const coverPath = input.coverBytes ? join(dir, `.bookorbit-cover-${id}.jpg`) : null;
@@ -67,13 +69,17 @@ export class AudioMetadataEmbedder {
       const muxer = outputMuxer(format, streams);
       const ffmpegArgs = (outputFormat: string | undefined) =>
         buildFfmpegArgs(filePath, coverPath, tempPath, format, input.metadata, { useMp4MetadataTags, muxer: outputFormat, chaptersPath });
+      const run = (outputFormat: string | undefined) =>
+        input.signal
+          ? runFfmpeg(this.config.ffmpegPath, ffmpegArgs(outputFormat), { signal: input.signal })
+          : runFfmpeg(this.config.ffmpegPath, ffmpegArgs(outputFormat));
       try {
-        await runFfmpeg(this.config.ffmpegPath, ffmpegArgs(muxer));
+        await run(muxer);
       } catch (error) {
         // Unprobed, the file may hold audio the ipod muxer refuses, such as MP3; the mp4 muxer takes any of
-        // it. A stalled write is not a muxer refusal, and a second attempt would only double the wait.
-        if (!isMp4Format(format) || streams || error instanceof FfmpegStalledError) throw error;
-        await runFfmpeg(this.config.ffmpegPath, ffmpegArgs(MP4_MUXER)).catch(() => {
+        // it. A stalled write or cancellation is not a muxer refusal, and a second attempt would waste time.
+        if (!isMp4Format(format) || streams || input.signal?.aborted || error instanceof FfmpegStalledError) throw error;
+        await run(MP4_MUXER).catch(() => {
           throw error;
         });
       }

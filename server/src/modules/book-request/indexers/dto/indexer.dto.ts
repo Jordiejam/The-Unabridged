@@ -19,7 +19,13 @@ import {
   ValidateIf,
   ValidateNested,
 } from 'class-validator';
-import { BOOK_REQUEST_MEDIA_KINDS, INDEXER_COLORS, MAX_INDEXER_SEED_TIME_MINUTES } from '@bookorbit/types';
+import {
+  BOOK_REQUEST_MEDIA_KINDS,
+  INDEXER_COLORS,
+  MAX_INDEXER_SEARCH_TIMEOUT_SECONDS,
+  MAX_INDEXER_SEED_TIME_MINUTES,
+  MIN_INDEXER_SEARCH_TIMEOUT_SECONDS,
+} from '@bookorbit/types';
 import type { BookRequestMediaKind, IndexerAdapterTypeName, IndexerColor } from '@bookorbit/types';
 
 /** The same slug shape the `adapter_type` CHECK enforces. */
@@ -137,6 +143,12 @@ export class CreateIndexerDto extends IndexerSeedPolicyDto {
   @IsBoolean()
   isbnSearchDisabled?: boolean;
 
+  @ValidateIf((_object, value) => value !== undefined)
+  @IsInt()
+  @Min(MIN_INDEXER_SEARCH_TIMEOUT_SECONDS)
+  @Max(MAX_INDEXER_SEARCH_TIMEOUT_SECONDS)
+  searchTimeoutSeconds?: number;
+
   /**
    * Deliberately opaque here. An adapter loaded at runtime declares its own fields, so no class
    * could enumerate them; `IndexerConfigService` validates the object against the adapter's own
@@ -216,6 +228,12 @@ export class UpdateIndexerDto extends IndexerSeedPolicyDto {
   @IsOptional()
   @IsBoolean()
   isbnSearchDisabled?: boolean;
+
+  @ValidateIf((_object, value) => value !== undefined)
+  @IsInt()
+  @Min(MIN_INDEXER_SEARCH_TIMEOUT_SECONDS)
+  @Max(MAX_INDEXER_SEARCH_TIMEOUT_SECONDS)
+  searchTimeoutSeconds?: number;
 
   /**
    * Deliberately opaque here. An adapter loaded at runtime declares its own fields, so no class

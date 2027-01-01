@@ -385,13 +385,18 @@ export class FileWriteService implements OnModuleDestroy {
    * library file yet, such as one a conversion has just made. As with a generated read-along, the
    * library's write settings do not apply. Returns the title it was given.
    */
-  async tagGeneratedAudiobook(bookId: number, filePath: string, chapters: FileChapterSpanList): Promise<{ title: string | null }> {
+  async tagGeneratedAudiobook(
+    bookId: number,
+    filePath: string,
+    chapters: FileChapterSpanList,
+    signal?: AbortSignal,
+  ): Promise<{ title: string | null }> {
     const payload = await this.fileWriteRepo.loadPayload(bookId);
     if (!payload) throw new NotFoundException(`Book ${bookId} not found`);
     const coverBytes = await this.loadCoverBytes(bookId, 'audio');
     await this.registry
       .get(FORMAT_M4B)!
-      .write(filePath, { ...payload, coverBytes }, { fieldMask: createBookWriteFieldMask(), dryRun: false, chapters });
+      .write(filePath, { ...payload, coverBytes }, { fieldMask: createBookWriteFieldMask(), dryRun: false, chapters, signal });
     return { title: payload.title?.trim() || null };
   }
 

@@ -4,6 +4,7 @@ import { basename, relative } from 'node:path';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import {
   AUDIOBOOK_CONVERSION_BITRATES_KBPS,
+  AUDIOBOOK_CONVERSION_FREE_SPACE_MARGIN_BYTES,
   type AudiobookChapter,
   type AudiobookConversionBitrate,
   type AudiobookConversionBlocker,
@@ -19,7 +20,6 @@ import { AudiobookConversionRepository } from './audiobook-conversion.repository
 import { AudiobookConverterService, canCopyTracks, type TrackProbe } from './audiobook-converter.service';
 import { ConversionWorkspace } from './conversion-workspace.service';
 
-const FREE_SPACE_MARGIN_BYTES = 256 * 1024 * 1024;
 const STAT_CONCURRENCY = 16;
 /** Enough tracks to tell a book's usual quality without opening hundreds of files. */
 const QUALITY_SAMPLE = 5;
@@ -52,12 +52,12 @@ export class AudiobookConversionPlanner {
     private readonly workspace: ConversionWorkspace,
   ) {}
 
-  async preview(bookId: number): Promise<AudiobookConversionPreview> {
+  async preview(bookId: number, requested?: EncodeChoice): Promise<AudiobookConversionPreview> {
     const { plan, blockers } = await this.plan(bookId);
     const { tracks, sourceBytes, totalDurationMs, book, chapters } = plan;
     const quality = blockers.length === 0 ? await this.quality(tracks) : null;
     if (quality?.unreadable) blockers.push('unreadable_track');
-    const choice: EncodeChoice = { method: quality?.canCopy ? 'copy' : 'encode', bitrateKbps: quality?.bitrateKbps ?? 64 };
+    const choice: EncodeChoice = requested ?? { method: quality?.canCopy ? 'copy' : 'encode', bitrateKbps: quality?.bitrateKbps ?? 64 };
     const space = await this.freeSpace(plan, choice);
     if (blockers.length === 0) blockers.push(...space.blockers);
     return {
@@ -127,8 +127,8 @@ export class AudiobookConversionPlanner {
     const [workFreeBytes, libraryFreeBytes] = await Promise.all([freeBytes(await this.workspace.root()), freeBytes(book.libraryFolderPath)]);
     const blockers: AudiobookConversionBlocker[] = [];
     // Tagging writes a second copy beside the first before replacing it.
-    if (workFreeBytes < outputBytes * 2 + FREE_SPACE_MARGIN_BYTES) blockers.push('insufficient_work_space');
-    if (libraryFreeBytes < outputBytes + FREE_SPACE_MARGIN_BYTES) blockers.push('insufficient_library_space');
+    if (workFreeBytes < outputBytes * 2 + AUDIOBOOK_CONVERSION_FREE_SPACE_MARGIN_BYTES) blockers.push('insufficient_work_space');
+    if (libraryFreeBytes < outputBytes + AUDIOBOOK_CONVERSION_FREE_SPACE_MARGIN_BYTES) blockers.push('insufficient_library_space');
     return { workFreeBytes, libraryFreeBytes, blockers };
   }
 

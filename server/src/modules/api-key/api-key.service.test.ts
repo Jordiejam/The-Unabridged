@@ -39,6 +39,8 @@ function record(overrides: Partial<ApiKeyRecord> = {}): ApiKeyRecord {
     access: 'read',
     permissions: [],
     admin: false,
+    sharePersonal: false,
+    oauthClientId: null,
     libraryLimited: false,
     libraryIds: [],
     expiresAt: new Date(Date.now() + 90 * DAY_MS),
@@ -55,12 +57,13 @@ function setup(owner: RequestUser | null = user(), settings = { enabled: true, m
     insert: vi.fn().mockResolvedValue({ status: 'created', id: 40 }),
     findOwned: vi.fn().mockResolvedValue(record()),
     listByUser: vi.fn().mockResolvedValue([]),
+    countActive: vi.fn().mockResolvedValue(0),
     rename: vi.fn().mockResolvedValue(true),
     revoke: vi.fn().mockResolvedValue(true),
     revokeAllByUser: vi.fn().mockResolvedValue(3),
     pruneBatch: vi.fn().mockResolvedValue(0),
   };
-  const appSettings = { getApiKeySettings: vi.fn().mockResolvedValue(settings) };
+  const appSettings = { getApiKeySettings: vi.fn().mockResolvedValue(settings), getMcpEnabled: vi.fn().mockResolvedValue(true) };
   const authService = { findActingUser: vi.fn().mockResolvedValue(owner) };
   const libraryScope = { visibleIds: vi.fn().mockResolvedValue([1, 2]) };
   const users = { findByIdWithPermissions: vi.fn().mockResolvedValue(owner) };
@@ -72,7 +75,7 @@ function setup(owner: RequestUser | null = user(), settings = { enabled: true, m
     new PermissionService(),
     users as never,
   );
-  return { service, repo, libraryScope, authService, users };
+  return { service, repo, libraryScope, authService, users, appSettings };
 }
 
 async function createWith(
@@ -230,5 +233,43 @@ describe('ApiKeyService management', () => {
     repo.pruneBatch.mockResolvedValueOnce(500).mockResolvedValueOnce(500).mockResolvedValueOnce(12);
     await expect(service.pruneStale()).resolves.toBe(1012);
     expect(repo.pruneBatch).toHaveBeenCalledTimes(3);
+  });
+});
+
+describe('ApiKeyService MCP keys', () => {
+  const app = { clientId: 'https://assistant.example/client.json', name: 'Assistant', sharePersonal: true, libraryIds: [1] };
+
+  it('makes a read-only MCP key, and only while the MCP server is on', async () => {
+    const { row } = await createWith({ audience: 'mcp', sharePersonal: true });
+    expect(row).toMatchObject({ audience: 'mcp', access: 'read', permissions: [], admin: false, sharePersonal: true, oauthClientId: null });
+
+    const { service, appSettings } = setup();
+    appSettings.getMcpEnabled.mockResolvedValue(false);
+    await expect(service.create(5, { name: 'x', audience: 'mcp' })).rejects.toMatchObject({ response: { errorCode: 'MCP_DISABLED' } });
+  });
+
+  it.each([{ access: 'write' as const }, { admin: true }, { permissions: [Permission.LibraryDownload] }])(
+    'refuses more than reading: %o',
+    async (extra) => {
+      await expect(createWith({ audience: 'mcp', ...extra })).rejects.toMatchObject({ response: { errorCode: 'API_KEY_AUDIENCE_MISMATCH' } });
+    },
+  );
+
+  it('stores a connected app without a token', async () => {
+    const { service, repo } = setup();
+    repo.findOwned.mockResolvedValue(record({ audience: 'mcp', oauthClientId: app.clientId, tokenHint: '' }));
+    await expect(service.connect(5, app)).resolves.toMatchObject({ connectedApp: 'assistant.example', hint: '' });
+    expect(repo.insert.mock.calls[0][0]).toMatchObject({ tokenHash: null, tokenHint: '', oauthClientId: app.clientId, audience: 'mcp' });
+    expect(repo.insert.mock.calls[0][1]).toEqual([1]);
+    await expect(service.regenerate(5, 40)).rejects.toMatchObject({ response: { errorCode: 'API_KEY_CONNECTED_APP' } });
+  });
+
+  it('refuses an approval that could not be turned into a key', async () => {
+    const full = setup();
+    full.repo.countActive.mockResolvedValue(25);
+    await expect(full.service.assertCanConnect(5, app)).rejects.toMatchObject({ response: { errorCode: 'API_KEY_LIMIT_REACHED' } });
+    await expect(setup().service.assertCanConnect(5, { ...app, libraryIds: [99] })).rejects.toMatchObject({
+      response: { errorCode: 'API_KEY_SCOPE_EXCEEDS_OWNER' },
+    });
   });
 });

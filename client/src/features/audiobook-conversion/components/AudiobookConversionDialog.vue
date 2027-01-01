@@ -5,13 +5,17 @@ import { Loader2 } from '@lucide/vue'
 import { DialogContent, DialogDescription, DialogOverlay, DialogPortal, DialogRoot, DialogTitle } from 'reka-ui'
 import {
   AUDIOBOOK_CONVERSION_BITRATES_KBPS,
+  AUDIOBOOK_CONVERSION_FREE_SPACE_MARGIN_BYTES,
   type AudiobookConversionBitrate,
+  type AudiobookConversionBlocker,
   type AudiobookConversionMethod,
   type AudiobookConversionPreview,
   type StartAudiobookConversionRequest,
 } from '@bookorbit/types'
 import { Button } from '@/components/ui/button'
 import { formatBytes } from '@/lib/formatting'
+
+const SPACE_BLOCKERS = new Set<AudiobookConversionBlocker>(['insufficient_work_space', 'insufficient_library_space'])
 
 const props = defineProps<{
   open: boolean
@@ -40,11 +44,24 @@ watch(
   { immediate: true },
 )
 
-const convertible = computed(() => props.preview !== null && props.preview.blockers.length === 0)
 const estimatedBytes = computed(() => {
   if (!props.preview) return 0
   return method.value === 'copy' ? props.preview.sourceBytes : (props.preview.totalDurationMs / 1000) * bitrateKbps.value * 125
 })
+const staticBlockers = computed(() => (props.preview ? props.preview.blockers.filter((blocker) => !SPACE_BLOCKERS.has(blocker)) : []))
+const spaceBlockers = computed<AudiobookConversionBlocker[]>(() => {
+  if (!props.preview || staticBlockers.value.length > 0) return []
+  const blockers: AudiobookConversionBlocker[] = []
+  if (props.preview.workFreeBytes < estimatedBytes.value * 2 + AUDIOBOOK_CONVERSION_FREE_SPACE_MARGIN_BYTES) {
+    blockers.push('insufficient_work_space')
+  }
+  if (props.preview.libraryFreeBytes < estimatedBytes.value + AUDIOBOOK_CONVERSION_FREE_SPACE_MARGIN_BYTES) {
+    blockers.push('insufficient_library_space')
+  }
+  return blockers
+})
+const canConfigure = computed(() => props.preview !== null && staticBlockers.value.length === 0)
+const convertible = computed(() => canConfigure.value && spaceBlockers.value.length === 0)
 const facts = computed(() => {
   const preview = props.preview
   if (!preview) return []
@@ -96,8 +113,8 @@ function handleStart() {
             <Loader2 class="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />
             {{ t('book.detail.files.conversion.dialog.checking') }}
           </p>
-          <ul v-else-if="!convertible" class="space-y-1.5 text-sm text-foreground" data-test="conversion-blockers">
-            <li v-for="blocker in preview.blockers" :key="blocker">{{ t(`book.detail.files.conversion.reasons.${blocker}`) }}</li>
+          <ul v-else-if="!canConfigure" class="space-y-1.5 text-sm text-foreground" data-test="conversion-blockers">
+            <li v-for="blocker in staticBlockers" :key="blocker">{{ t(`book.detail.files.conversion.reasons.${blocker}`) }}</li>
           </ul>
           <template v-else>
             <dl class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 text-sm">
@@ -148,6 +165,9 @@ function handleStart() {
               </label>
             </div>
 
+            <ul v-if="spaceBlockers.length > 0" role="alert" class="space-y-1 text-sm text-destructive" data-test="conversion-blockers">
+              <li v-for="blocker in spaceBlockers" :key="blocker">{{ t(`book.detail.files.conversion.reasons.${blocker}`) }}</li>
+            </ul>
             <p class="text-xs leading-relaxed text-muted-foreground">{{ t('book.detail.files.conversion.dialog.safety') }}</p>
           </template>
           <p v-if="errorKey" role="alert" class="text-sm text-destructive">{{ t(errorKey) }}</p>

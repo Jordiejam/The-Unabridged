@@ -1,5 +1,5 @@
 {
-  "id": "748d5de7-b2bd-4c40-9d20-5920b3a202cc",
+  "id": "dc7b76c8-2dcc-4e61-9260-bea6daf78fef",
   "prevId": "76afd847-a12f-45db-98b9-a3ef11a8099f",
   "version": "7",
   "dialect": "postgresql",
@@ -19298,6 +19298,13 @@
           "notNull": true,
           "default": false
         },
+        "search_timeout_seconds": {
+          "name": "search_timeout_seconds",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 20
+        },
         "settings": {
           "name": "settings",
           "type": "jsonb",
@@ -19462,6 +19469,10 @@
         "request_indexers_seed_ratio_goal_chk": {
           "name": "request_indexers_seed_ratio_goal_chk",
           "value": "\"request_indexers\".\"seed_ratio_goal\" is null or (\"request_indexers\".\"seed_ratio_goal\" > 0 and \"request_indexers\".\"seed_ratio_goal\" < 'Infinity'::double precision)"
+        },
+        "request_indexers_search_timeout_chk": {
+          "name": "request_indexers_search_timeout_chk",
+          "value": "\"request_indexers\".\"search_timeout_seconds\" between 5 and 180"
         },
         "request_indexers_seed_time_minutes_chk": {
           "name": "request_indexers_seed_time_minutes_chk",
@@ -31817,298 +31828,6 @@
         "story_guide_fixes_from_chk": {
           "name": "story_guide_fixes_from_chk",
           "value": "(\"story_guide_fixes\".\"from_section\" is null and \"story_guide_fixes\".\"from_offset\" is null) or (\"story_guide_fixes\".\"from_section\" >= 0 and \"story_guide_fixes\".\"from_offset\" >= 0)"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.audiobook_conversion_jobs": {
-      "name": "audiobook_conversion_jobs",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "book_id": {
-          "name": "book_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "user_id": {
-          "name": "user_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "output_file_id": {
-          "name": "output_file_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "output_public_id": {
-          "name": "output_public_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "output_duration_seconds": {
-          "name": "output_duration_seconds",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "status": {
-          "name": "status",
-          "type": "varchar(12)",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'queued'"
-        },
-        "phase": {
-          "name": "phase",
-          "type": "varchar(12)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "percent": {
-          "name": "percent",
-          "type": "smallint",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "method": {
-          "name": "method",
-          "type": "varchar(10)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "bitrate_kbps": {
-          "name": "bitrate_kbps",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "channels": {
-          "name": "channels",
-          "type": "smallint",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "cancel_requested": {
-          "name": "cancel_requested",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "attempt_count": {
-          "name": "attempt_count",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
-        "error_code": {
-          "name": "error_code",
-          "type": "varchar(40)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "tracks": {
-          "name": "tracks",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "archive_path": {
-          "name": "archive_path",
-          "type": "varchar(4096)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "moves": {
-          "name": "moves",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "restored_at": {
-          "name": "restored_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "originals_deleted_at": {
-          "name": "originals_deleted_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "started_at": {
-          "name": "started_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "finished_at": {
-          "name": "finished_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "audiobook_conversion_jobs_active_book_uidx": {
-          "name": "audiobook_conversion_jobs_active_book_uidx",
-          "columns": [
-            {
-              "expression": "book_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"audiobook_conversion_jobs\".\"status\" in ('queued', 'processing')",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "audiobook_conversion_jobs_book_created_idx": {
-          "name": "audiobook_conversion_jobs_book_created_idx",
-          "columns": [
-            {
-              "expression": "book_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "audiobook_conversion_jobs_user_idx": {
-          "name": "audiobook_conversion_jobs_user_idx",
-          "columns": [
-            {
-              "expression": "user_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "audiobook_conversion_jobs_output_file_idx": {
-          "name": "audiobook_conversion_jobs_output_file_idx",
-          "columns": [
-            {
-              "expression": "output_file_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "audiobook_conversion_jobs_status_created_idx": {
-          "name": "audiobook_conversion_jobs_status_created_idx",
-          "columns": [
-            {
-              "expression": "status",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "audiobook_conversion_jobs_book_id_books_id_fk": {
-          "name": "audiobook_conversion_jobs_book_id_books_id_fk",
-          "tableFrom": "audiobook_conversion_jobs",
-          "tableTo": "books",
-          "columnsFrom": ["book_id"],
-          "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "audiobook_conversion_jobs_user_id_users_id_fk": {
-          "name": "audiobook_conversion_jobs_user_id_users_id_fk",
-          "tableFrom": "audiobook_conversion_jobs",
-          "tableTo": "users",
-          "columnsFrom": ["user_id"],
-          "columnsTo": ["id"],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "audiobook_conversion_jobs_output_file_id_book_files_id_fk": {
-          "name": "audiobook_conversion_jobs_output_file_id_book_files_id_fk",
-          "tableFrom": "audiobook_conversion_jobs",
-          "tableTo": "book_files",
-          "columnsFrom": ["output_file_id"],
-          "columnsTo": ["id"],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "audiobook_conversion_jobs_status_chk": {
-          "name": "audiobook_conversion_jobs_status_chk",
-          "value": "\"audiobook_conversion_jobs\".\"status\" in ('queued', 'processing', 'completed', 'failed', 'cancelled')"
-        },
-        "audiobook_conversion_jobs_method_chk": {
-          "name": "audiobook_conversion_jobs_method_chk",
-          "value": "\"audiobook_conversion_jobs\".\"method\" in ('copy', 'encode')"
-        },
-        "audiobook_conversion_jobs_percent_chk": {
-          "name": "audiobook_conversion_jobs_percent_chk",
-          "value": "\"audiobook_conversion_jobs\".\"percent\" is null or \"audiobook_conversion_jobs\".\"percent\" between 0 and 100"
         }
       },
       "isRLSEnabled": false
