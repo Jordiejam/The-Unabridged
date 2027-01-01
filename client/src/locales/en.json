@@ -5027,7 +5027,7 @@
             "searchByIsbn": "Search by ISBN",
             "searchByIsbnBrief": "On by default. Turn it off if this source returns the wrong book for an exact ISBN, and it will be searched by title and author instead.",
             "searchTimeout": "Search timeout (seconds)",
-            "searchTimeoutBrief": "How long a search may take. Raising it also gives a plugin source longer when you pick a release."
+            "searchTimeoutBrief": "How long a search may take. Raising it also gives plugin and direct sources longer when you pick a release."
           },
           "color": {
             "label": "Color",
