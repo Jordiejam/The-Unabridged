@@ -41,6 +41,9 @@ function config(overrides: Partial<ResolvedIndexerConfig> = {}): ResolvedIndexer
     isbnSearchDisabled: false,
     settings: null,
     networkProfile: null,
+    perIndexerTimeoutSeconds: 20,
+    overallSearchBudgetSeconds: null,
+    autoExpandCategories: false,
     ...overrides,
   };
 }
@@ -494,6 +497,63 @@ describe('PluginIndexerAdapter', () => {
       await expect(adapter.search(query(), config({ allowPrivateAddress: true }), AbortSignal.timeout(20))).rejects.toMatchObject({
         failure: 'timeout',
       });
+    });
+
+    it.each([
+      [5, 25_000],
+      [20, 25_000],
+      [60, 60_000],
+    ])('allows a grab from a source set to %i seconds %i ms', async (perIndexerTimeoutSeconds, expected) => {
+      const timeout = vi.spyOn(AbortSignal, 'timeout');
+      fetchMock.mockResolvedValue(new Response('ok'));
+      const { adapter } = makeAdapter({
+        fetchTorrentFile: async (_release, _config, host) => {
+          await host.fetch('https://tracker.example.com/details');
+          return new Uint8Array([1]);
+        },
+      });
+
+      try {
+        await adapter.fetchTorrentFile!(
+          { indexerId: 4, guid: 'g', title: 't', sizeBytes: null, seeders: null, leechers: null },
+          config({ perIndexerTimeoutSeconds }),
+        );
+        expect(timeout).toHaveBeenCalledWith(expected);
+        expect(timeout.mock.calls.every(([ms]) => ms === expected)).toBe(true);
+      } finally {
+        timeout.mockRestore();
+      }
+    });
+
+    it('keeps the 25 second per-request ceiling when a plugin call has no outer deadline', async () => {
+      const timeout = vi.spyOn(AbortSignal, 'timeout');
+      fetchMock.mockResolvedValue(new Response('ok'));
+      const { adapter } = makeAdapter({
+        test: async (_config, host) => {
+          await host.fetch('https://tracker.example.com/ping');
+          return { ok: true, latencyMs: 1 };
+        },
+      });
+
+      try {
+        await adapter.test(config({ perIndexerTimeoutSeconds: 180 }));
+        expect(timeout.mock.calls).toEqual([[25_000]]);
+      } finally {
+        timeout.mockRestore();
+      }
+    });
+
+    it('ends a grab that never settles once its overall deadline expires', async () => {
+      const realTimeout = AbortSignal.timeout.bind(AbortSignal);
+      const timeout = vi.spyOn(AbortSignal, 'timeout').mockImplementationOnce(() => realTimeout(20));
+      const { adapter } = makeAdapter({ fetchTorrentFile: () => new Promise(() => {}) });
+      try {
+        await expect(
+          adapter.fetchTorrentFile!({ indexerId: 4, guid: 'g', title: 't', sizeBytes: null, seeders: null, leechers: null }, config()),
+        ).rejects.toMatchObject({ failure: 'timeout' });
+      } finally {
+        timeout.mockRestore();
+      }
     });
 
     /**

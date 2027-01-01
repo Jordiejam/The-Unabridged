@@ -35,7 +35,10 @@ import {
 import { normalizeProviderSeedRatio, normalizeProviderSeedTimeMinutes } from '../seed-goal.utils';
 
 /**
- * A ceiling on any one request a plugin makes, and one it cannot opt out of.
+ * A ceiling on any one request a plugin makes, and one it cannot opt out of. When a caller provides
+ * an overall deadline (search, resolveFile, fetchTorrentFile), an operator who sets a longer source
+ * timeout raises the ceiling to match; a shorter setting does not lower it. Calls without an outer
+ * deadline keep this ceiling.
  *
  * A ceiling per request is not a deadline for the work, though: a plugin that reads four pages
  * can sit behind this one four times over while the per-indexer deadline expires unheard. Where a
@@ -137,8 +140,9 @@ export class PluginIndexerAdapter implements IndexerAdapter {
   get fetchTorrentFile() {
     if (!this.plugin.fetchTorrentFile) return undefined;
     return async (release: ReleaseCandidate, config: ResolvedIndexerConfig): Promise<TorrentFetchResult> => {
+      const signal = AbortSignal.timeout(Math.max(REQUEST_TIMEOUT_MS, config.perIndexerTimeoutSeconds * 1000));
       const fetched: unknown = await this.guard(config, () =>
-        this.plugin.fetchTorrentFile!(toPluginRelease(release), toPluginConfig(config), this.host(config)),
+        withDeadline(this.plugin.fetchTorrentFile!(toPluginRelease(release), toPluginConfig(config), this.host(config, signal)), signal),
       );
       return sanitizeTorrentFetch(fetched, config);
     };
@@ -255,7 +259,7 @@ export class PluginIndexerAdapter implements IndexerAdapter {
     init: PluginRequestInit | undefined,
     deadline: AbortSignal | undefined,
   ): Promise<Response> {
-    const signal = deadlineFor(deadline);
+    const signal = deadlineFor(config, deadline);
     // Pinned, unlike most callers: these URLs are tracker-chosen rather than operator-chosen, so
     // the resolve-twice window `safeFetch` leaves open on the default path is one a hostile source
     // could aim at a private address. The hop loop below checks every URL; this makes the address
@@ -334,9 +338,10 @@ function withoutCredentialHeaders(headers: Record<string, string>): Record<strin
  * past the per-indexer deadline, which is measurably what happens - libgen.li answers the same
  * query in under a second and, occasionally, not at all.
  */
-function deadlineFor(deadline?: AbortSignal): AbortSignal {
-  const ceiling = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
-  return deadline ? AbortSignal.any([deadline, ceiling]) : ceiling;
+function deadlineFor(config: ResolvedIndexerConfig, deadline?: AbortSignal): AbortSignal {
+  if (!deadline) return AbortSignal.timeout(REQUEST_TIMEOUT_MS);
+  const ceiling = AbortSignal.timeout(Math.max(REQUEST_TIMEOUT_MS, config.perIndexerTimeoutSeconds * 1000));
+  return AbortSignal.any([deadline, ceiling]);
 }
 
 function sanitizeTorrentFetch(fetched: unknown, config: ResolvedIndexerConfig): TorrentFetchResult {

@@ -42,3 +42,15 @@ describe.each([CreateIndexerDto, UpdateIndexerDto])('%s seed policy validation',
     await expect(validate(Dto, { ...base, ...invalid })).rejects.toBeInstanceOf(BadRequestException);
   });
 });
+
+describe.each([CreateIndexerDto, UpdateIndexerDto])('%s search timeout validation', (Dto) => {
+  const base = Dto === CreateIndexerDto ? create : {};
+
+  it.each([undefined, 5, 180])('accepts %s', async (searchTimeoutSeconds) => {
+    await expect(validate(Dto, { ...base, searchTimeoutSeconds })).resolves.toBeDefined();
+  });
+
+  it.each([null, 4, 181, 20.5, '20'])('refuses %j', async (searchTimeoutSeconds) => {
+    await expect(validate(Dto, { ...base, searchTimeoutSeconds })).rejects.toBeInstanceOf(BadRequestException);
+  });
+});

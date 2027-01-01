@@ -83,6 +83,11 @@ export const INDEXER_SEEDS_BACK: Record<IndexerAdapterType, boolean> = {
 /** Largest whole-minute seed goal that can be stored in PostgreSQL's integer type. */
 export const MAX_INDEXER_SEED_TIME_MINUTES = 2_147_483_647;
 
+/** How long one source may take to answer a search. A managed source takes its manager's instead. */
+export const DEFAULT_INDEXER_SEARCH_TIMEOUT_SECONDS = 20;
+export const MIN_INDEXER_SEARCH_TIMEOUT_SECONDS = 5;
+export const MAX_INDEXER_SEARCH_TIMEOUT_SECONDS = 180;
+
 /** How a selected release from each built-in reaches BookOrbit. */
 export const INDEXER_DELIVERY: Record<IndexerAdapterType, DownloadDelivery> = {
   torznab: "torrent",
@@ -294,6 +299,8 @@ export interface IndexerItem {
    * tell that from a right one. Ignored by a source whose adapter never searches an ISBN.
    */
   isbnSearchDisabled: boolean;
+  /** Ignored for a managed source, which takes its manager's timeout. */
+  searchTimeoutSeconds: number;
   /** Adapter-specific knobs. Always an object, so the form never guards on null before reading. */
   settings: IndexerSettings;
   /** How the server reaches this source, where the default path does not work. */
@@ -345,6 +352,7 @@ export interface CreateIndexerPayload {
   categories?: Partial<IndexerCategoryMap>;
   disabledMediaKinds?: BookRequestMediaKind[];
   isbnSearchDisabled?: boolean;
+  searchTimeoutSeconds?: number;
   settings?: IndexerSettings;
   networkProfile?: NetworkProfile | null;
 }

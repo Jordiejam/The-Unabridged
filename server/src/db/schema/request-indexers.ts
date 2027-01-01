@@ -63,6 +63,8 @@ export const requestIndexers = pgTable(
      * one, and stored anyway so the answer survives a change of adapter.
      */
     isbnSearchDisabled: boolean('isbn_search_disabled').notNull().default(false),
+    /** How long a search may take. A managed row ignores this one for its manager's. */
+    searchTimeoutSeconds: integer('search_timeout_seconds').notNull().default(20),
     /** Adapter-specific knobs that do not deserve a column of their own. */
     settings: jsonb('settings').$type<IndexerSettings>(),
     /**
@@ -116,6 +118,7 @@ export const requestIndexers = pgTable(
       'request_indexers_seed_ratio_goal_chk',
       sql`${t.seedRatioGoal} is null or (${t.seedRatioGoal} > 0 and ${t.seedRatioGoal} < 'Infinity'::double precision)`,
     ),
+    check('request_indexers_search_timeout_chk', sql`${t.searchTimeoutSeconds} between 5 and 180`),
     check('request_indexers_seed_time_minutes_chk', sql`${t.seedTimeMinutes} is null or ${t.seedTimeMinutes} > 0`),
   ],
 );

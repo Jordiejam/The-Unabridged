@@ -85,7 +85,7 @@ function makeService(
   const registry = { find: vi.fn().mockReturnValue(undefined), require: vi.fn().mockReturnValue(adapter) };
   const direct = { add: vi.fn().mockResolvedValue({ clientKey: INFO_HASH }) };
   const indexers = {
-    resolveConfig: vi.fn().mockResolvedValue({ id: 9, name: 'tracker', adapterType: 'torznab' }),
+    resolveConfig: vi.fn().mockResolvedValue({ id: 9, name: 'tracker', adapterType: 'torznab', perIndexerTimeoutSeconds: 20 }),
     resolveSeedPolicy: vi.fn().mockResolvedValue({
       id: 9,
       adapterType: 'torznab',
@@ -770,6 +770,7 @@ describe('RequestFulfillmentService.grab from a picked release', () => {
           id: 9,
           name: 'Project Gutenberg',
           adapterType: 'project-gutenberg',
+          perIndexerTimeoutSeconds: 20,
           seedRatioGoal: null,
         }),
       },
@@ -799,6 +800,7 @@ describe('RequestFulfillmentService.grab from a picked release', () => {
           id: 9,
           name: 'Project Gutenberg',
           adapterType: 'project-gutenberg',
+          perIndexerTimeoutSeconds: 20,
           seedRatioGoal: null,
         }),
       },
@@ -822,6 +824,27 @@ describe('RequestFulfillmentService.grab from a picked release', () => {
     expect(adapter.add).not.toHaveBeenCalled();
   });
 
+  it.each([
+    [5, 20_000],
+    [60, 60_000],
+  ])('gives a direct source set to %i seconds %i ms to resolve the picked file', async (perIndexerTimeoutSeconds, expected) => {
+    const timeout = vi.spyOn(AbortSignal, 'timeout');
+    const { service } = makeService({
+      indexers: { resolveConfig: vi.fn().mockResolvedValue({ id: 9, name: 'Direct', adapterType: 'direct', perIndexerTimeoutSeconds }) },
+      releases: { find: vi.fn().mockReturnValue({ ...RELEASE, format: 'epub' }) },
+      indexerAdapter: {
+        resolveFile: vi.fn().mockResolvedValue({ url: 'https://files.example.com/1.epub', fileName: '1.epub', sizeBytes: 1, format: 'epub' }),
+      },
+    });
+
+    try {
+      await service.grab(7, { indexerId: 9, releaseGuid: 'r-1' }, user());
+      expect(timeout).toHaveBeenCalledWith(expected);
+    } finally {
+      timeout.mockRestore();
+    }
+  });
+
   /**
    * A direct source states its format out of band, and its URL often ends in something that is not
    * a filename at all. Staging that answer unchanged is how a release was reported ready, fetched
@@ -831,7 +854,9 @@ describe('RequestFulfillmentService.grab from a picked release', () => {
     const directRelease = { ...RELEASE, downloadUrl: 'https://archive.org/download/frankenstein/get', format: 'epub' };
     const { service, direct } = makeService({
       indexers: {
-        resolveConfig: vi.fn().mockResolvedValue({ id: 9, name: 'Internet Archive', adapterType: 'internet-archive', seedRatioGoal: null }),
+        resolveConfig: vi
+          .fn()
+          .mockResolvedValue({ id: 9, perIndexerTimeoutSeconds: 20, name: 'Internet Archive', adapterType: 'internet-archive', seedRatioGoal: null }),
       },
       releases: { find: vi.fn().mockReturnValue(directRelease) },
       indexerAdapter: {
@@ -853,7 +878,11 @@ describe('RequestFulfillmentService.grab from a picked release', () => {
   it('refuses a direct file whose declared format nothing can import', async () => {
     const directRelease = { ...RELEASE, downloadUrl: 'https://example.com/read/frankenstein', format: 'html' };
     const { service, downloads, direct } = makeService({
-      indexers: { resolveConfig: vi.fn().mockResolvedValue({ id: 9, name: 'Somewhere', adapterType: 'torznab', seedRatioGoal: null }) },
+      indexers: {
+        resolveConfig: vi
+          .fn()
+          .mockResolvedValue({ id: 9, perIndexerTimeoutSeconds: 20, name: 'Somewhere', adapterType: 'torznab', seedRatioGoal: null }),
+      },
       releases: { find: vi.fn().mockReturnValue(directRelease) },
       indexerAdapter: {
         resolveFile: vi.fn().mockResolvedValue({ url: directRelease.downloadUrl, fileName: 'download', sizeBytes: 1234, format: 'html' }),
@@ -872,7 +901,11 @@ describe('RequestFulfillmentService.grab from a picked release', () => {
   it('leaves a direct file that already carries an extension alone', async () => {
     const directRelease = { ...RELEASE, downloadUrl: 'https://example.com/frankenstein.zip', format: 'epub' };
     const { service, direct } = makeService({
-      indexers: { resolveConfig: vi.fn().mockResolvedValue({ id: 9, name: 'Somewhere', adapterType: 'torznab', seedRatioGoal: null }) },
+      indexers: {
+        resolveConfig: vi
+          .fn()
+          .mockResolvedValue({ id: 9, perIndexerTimeoutSeconds: 20, name: 'Somewhere', adapterType: 'torznab', seedRatioGoal: null }),
+      },
       releases: { find: vi.fn().mockReturnValue(directRelease) },
       indexerAdapter: {
         resolveFile: vi.fn().mockResolvedValue({ url: directRelease.downloadUrl, fileName: 'frankenstein.zip', sizeBytes: 1234, format: 'epub' }),
