@@ -26,6 +26,8 @@ const recordColumns = {
   access: keys.access,
   permissions: keys.permissions,
   admin: keys.admin,
+  sharePersonal: keys.sharePersonal,
+  oauthClientId: keys.oauthClientId,
   libraryLimited: keys.libraryLimited,
   libraryIds: libraryIdsColumn,
   expiresAt: keys.expiresAt,
@@ -46,6 +48,8 @@ export interface ApiKeyRecord {
   access: string;
   permissions: string[];
   admin: boolean;
+  sharePersonal: boolean;
+  oauthClientId: string | null;
   libraryLimited: boolean;
   libraryIds: number[];
   expiresAt: Date | null;
@@ -112,6 +116,14 @@ export class ApiKeyRepository {
       .where(eq(keys.tokenHash, tokenHash))
       .limit(1);
     return row ?? null;
+  }
+
+  async countActive(userId: number): Promise<number> {
+    const [{ active }] = await this.db
+      .select({ active: sql<number>`count(*)::int` })
+      .from(keys)
+      .where(and(eq(keys.userId, userId), activeCondition()));
+    return active;
   }
 
   async findOwned(userId: number, keyId: number): Promise<ApiKeyRecord | null> {

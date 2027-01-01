@@ -11,6 +11,6 @@ import { BookmarkSyncService } from './bookmark-sync.service';
   imports: [BookModule, PositionConverterModule],
   controllers: [BookmarkController],
   providers: [BookmarkService, BookmarkSyncService, BookmarkRepository],
-  exports: [BookmarkSyncService],
+  exports: [BookmarkService, BookmarkSyncService],
 })
 export class BookmarkModule {}

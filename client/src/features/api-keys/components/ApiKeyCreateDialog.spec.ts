@@ -144,4 +144,31 @@ describe('ApiKeyCreateDialog', () => {
     expect(request.libraryIds).toEqual([2])
     wrapper.unmount()
   })
+
+  it('offers an MCP key only while the MCP server is on, and asks it only what applies', async () => {
+    const off = mountDialog()
+    await flushPromises()
+    expect(radios('audience')).toHaveLength(0)
+    off.unmount()
+
+    const wrapper = mountDialog({ mcpEnabled: true, ownerIsSuperuser: true })
+    await flushPromises()
+    const mcp = radios('audience').find((input) => input.value === 'mcp')!
+    mcp.checked = true
+    mcp.dispatchEvent(new Event('change'))
+    await flushPromises()
+    expect(radios('access')).toHaveLength(0)
+    expect(dialog().textContent).not.toContain('Administrator access')
+
+    const [sharing] = [...dialog().querySelectorAll<HTMLInputElement>('input[type="checkbox"]')]
+    expect(sharing!.checked).toBe(false)
+    sharing!.checked = true
+    sharing!.dispatchEvent(new Event('change'))
+    await typeName('Assistant')
+    await submit()
+
+    const [request] = wrapper.emitted('submit')![0] as [CreateApiKeyRequest]
+    expect(request).toEqual({ name: 'Assistant', audience: 'mcp', sharePersonal: true, libraryIds: null, expiresInDays: 90 })
+    wrapper.unmount()
+  })
 })

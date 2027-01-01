@@ -1835,7 +1835,8 @@
         "tts": "Text-to-Speech",
         "ai": "AI",
         "server-fonts": "Server Fonts",
-        "api-keys": "API keys"
+        "api-keys": "API keys",
+        "mcp": "AI assistants (MCP)"
       },
       "tts": {
         "title": "Providers",
@@ -5450,7 +5451,8 @@
         "adminTts": "Text-to-speech engines available to every reader on this server.",
         "adminAi": "AI providers, models and spending limits for AI features.",
         "apiKeys": "Keys that let scripts and other apps use BookOrbit as you.",
-        "adminApiKeys": "Allow API keys on this server and limit how long they last."
+        "adminApiKeys": "Allow API keys on this server and limit how long they last.",
+        "adminMcp": "Let AI assistants read a library and its reading history."
       },
       "backToApp": "Back to library",
       "pageDescriptions": {
@@ -6554,6 +6556,12 @@
       "never": "Never",
       "days": "{count, plural, one {# day} other {# days}}"
     },
+    "audience": {
+      "api": "Scripts and apps",
+      "apiHint": "Uses the BookOrbit API.",
+      "mcp": "AI assistant (MCP)",
+      "mcpHint": "Can only read, through the MCP server."
+    },
     "access": {
       "read": "Read only",
       "readHint": "Can look but not change anything.",
@@ -6576,6 +6584,7 @@
       "nameHint": "Something that says where the key is used.",
       "expiry": "Expires after",
       "expiryCapped": "This server allows keys to last at most {count, plural, one {# day} other {# days}}.",
+      "audience": "Used by",
       "access": "Access",
       "libraries": "Libraries",
       "librariesAll": "All my libraries, including ones added later",
@@ -6605,6 +6614,7 @@
       "copiedAnnouncement": "Key copied to the clipboard.",
       "examplesTitle": "Using the key",
       "examplesHint": "Send it in either header. Never put it in a link.",
+      "mcpHint": "This adds the server to Claude Code. Other MCP apps need the same address and header.",
       "done": "Done"
     },
     "list": {
@@ -6612,6 +6622,9 @@
       "activeCount": "{count, plural, one {# active key} other {# active keys}}, up to {max}",
       "limitReached": "The limit of {max} active keys has been reached. Revoke a key to create another.",
       "adminBadge": "Administrator",
+      "mcpBadge": "MCP, read only",
+      "mcpOff": "The MCP server is turned off, so this does not work at the moment.",
+      "connectedApp": "Connected by signing in from {host}",
       "permissions": "Permissions",
       "permissionsAdmin": "Every permission",
       "permissionsNone": "None beyond reading",
@@ -6680,6 +6693,54 @@
       "noLimit": "No limit",
       "saved": "API key settings saved.",
       "perUserHint": "Who may create keys is set per person with the Create API keys permission, under Users."
+    }
+  },
+  "mcp": {
+    "sharing": {
+      "heading": "Can read",
+      "label": "Share ratings, reviews and bookmarks",
+      "hint": "Off, the assistant sees the library, positions, finished books and sessions, but not your own ratings and notes.",
+      "included": "Library, reading history, ratings, reviews and bookmarks",
+      "excluded": "Library and reading history"
+    },
+    "errors": {
+      "load": "The MCP settings could not be loaded.",
+      "save": "The MCP settings could not be saved.",
+      "preview": "This request could not be checked. Go back to the app and try again.",
+      "approve": "The app could not be connected."
+    },
+    "admin": {
+      "enabled": "Allow AI assistants to connect",
+      "enabledHint": "Apps like Claude can then answer questions about a person's library and reading history. They can only read, and only what that person allows. When off, every connection stops working and works again when this is turned back on.",
+      "savedOn": "The MCP server is on.",
+      "savedOff": "The MCP server is off.",
+      "address": "Server address",
+      "addressHint": "Taken from the server's APP_URL. Give this to the assistant.",
+      "copy": "Copy address",
+      "copied": "Copied",
+      "copyFailed": "The address could not be copied. Select it and copy it by hand.",
+      "notSecure": "This address does not start with https, so Claude on the web and on phones cannot reach it. Set APP_URL to the public https address of this server. Claude Code on the same network can still connect.",
+      "apiKeysDisabled": "API keys are turned off on this server, so AI assistants cannot connect or make requests until API keys are turned back on.",
+      "connectTitle": "How to connect",
+      "connectClaude": "In Claude on the web, open Settings, then Connectors, and add a custom connector with the address above. It then works in the Claude phone and desktop apps too. This server must be reachable from the internet over https.",
+      "connectCode": "In Claude Code, run this command, then sign in with /mcp:",
+      "connectKey": "For an app that cannot sign in, create an API key of the AI assistant kind and send it as a bearer token.",
+      "permissionHint": "Each person needs the Create API keys permission to connect an app, and can disconnect it on their API keys page."
+    },
+    "authorize": {
+      "title": "Connect {name}?",
+      "loadingTitle": "Connect an app",
+      "description": "Signed in as {username}",
+      "verified": "Details published by {host}",
+      "returnsTo": "You will be sent to {host}",
+      "local": "This request comes from a program on this device, and the name above cannot be proven. Only continue if you started it yourself just now.",
+      "scope": "The app will be able to read your library, current books, finished books and reading sessions. It cannot change anything or open book files.",
+      "approve": "Allow",
+      "approving": "Connecting...",
+      "refuse": "Do not allow",
+      "revokeHint": "You can disconnect it at any time under Settings, API keys.",
+      "notPermitted": "Connecting an app needs the Create API keys permission. Ask an administrator for it.",
+      "incomplete": "This page is opened by an app that wants to connect. Start again from the app."
     }
   },
   "audit": {
@@ -7002,6 +7063,7 @@
       "ApiKeyRegenerate": "Regenerated API key",
       "ApiKeyRevoke": "Revoked API key",
       "ApiKeyRevokeAll": "Revoked all API keys",
+      "McpConnect": "Connected an AI app",
       "AuthorBulkMetadataRefresh": "Refresh author metadata",
       "BulkRunCancel": "Cancel bulk action"
     },
@@ -14805,6 +14867,11 @@
       "API_KEY_EXPIRY_EXCEEDS_CAP": "Keys on this server can last at most {cap} days.",
       "API_KEY_ADMIN_WITH_LIBRARIES": "A key with administrator access cannot be limited to some libraries.",
       "API_KEY_OWNER_NOT_PERMITTED": "This person cannot have API keys. They need an active account and the Create API keys permission.",
+      "API_KEY_AUDIENCE_MISMATCH": "This kind of key cannot be given that access.",
+      "API_KEY_CONNECTED_APP": "A connected app has no key to regenerate. Disconnect it by revoking it, then connect it again.",
+      "MCP_DISABLED": "The MCP server is turned off on this server.",
+      "MCP_CLIENT_INVALID": "This app's details could not be checked, so it cannot be connected.",
+      "MCP_REQUEST_INVALID": "The app sent a request that cannot be used. Go back to the app and try again.",
       "AI_ENCRYPTION_KEY_MISSING": "Set AI_ENCRYPTION_KEY on the server before saving a provider key or header value.",
       "AI_INVALID_URL": "Enter the provider's URL with http:// or https://, and put the key in the API key field, not in the URL.",
       "AI_CONNECTION_NAME_TAKEN": "A connection with this name already exists.",
@@ -21598,6 +21665,7 @@
       "tts": "Text-to-Speech",
       "ai": "AI",
       "api-keys": "API Keys",
+      "mcp": "AI assistants (MCP)",
       "notification-channels": "Notification channels"
     },
     "system": {
@@ -21614,6 +21682,7 @@
       "restrictions": "Content Restrictions",
       "apiKeys": "API Keys"
     },
+    "mcpAuthorize": "Connect an app",
     "smartScopes": "Smart Scopes",
     "collections": "Collections",
     "missingResources": "Missing Resources",

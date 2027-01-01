@@ -266,6 +266,7 @@ export default defineConfig({
           })
         },
       },
+      '/.well-known/oauth-': { target: apiTarget },
       '/socket.io': {
         target: apiTarget,
         ws: true,

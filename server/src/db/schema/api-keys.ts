@@ -14,8 +14,8 @@ export const apiKeys = pgTable(
     /** The administrator who issued the key for its owner; null when the owner created it. */
     createdBy: integer('created_by').references(() => users.id, { onDelete: 'set null' }),
     name: varchar('name', { length: 100 }).notNull(),
-    /** SHA-256 of the whole token. The token itself is never stored. */
-    tokenHash: varchar('token_hash', { length: 64 }).notNull().unique(),
+    /** SHA-256 of the whole token. The token itself is never stored. Null for an app connected through OAuth. */
+    tokenHash: varchar('token_hash', { length: 64 }).unique(),
     tokenHint: varchar('token_hint', { length: 8 }).notNull(),
     audience: varchar('audience', { length: 20 }).notNull().default('api'),
     access: varchar('access', { length: 10 }).notNull().default('read'),
@@ -24,6 +24,10 @@ export const apiKeys = pgTable(
       .notNull()
       .default(sql`'{}'::text[]`),
     admin: boolean('admin').notNull().default(false),
+    /** Whether an MCP key may read ratings, reviews and bookmarks. */
+    sharePersonal: boolean('share_personal').notNull().default(false),
+    /** The app's client id when the key is an OAuth connection, whose tokens are in `mcp_oauth_tokens`. */
+    oauthClientId: text('oauth_client_id'),
     /** True when the key is limited to the libraries in `api_key_libraries`, even once they are all gone. */
     libraryLimited: boolean('library_limited').notNull().default(false),
     expiresAt: timestamp('expires_at', { withTimezone: true }),
@@ -37,7 +41,13 @@ export const apiKeys = pgTable(
       .on(t.userId)
       .where(sql`${t.revokedAt} is null`),
     index('api_keys_created_by_idx').on(t.createdBy),
-    check('api_keys_audience_chk', sql`${t.audience} in ('api', 'opds', 'koreader')`),
+    check('api_keys_audience_chk', sql`${t.audience} in ('api', 'opds', 'koreader', 'mcp')`),
+    check('api_keys_mcp_read_only_chk', sql`${t.audience} <> 'mcp' or (${t.access} = 'read' and not ${t.admin})`),
+    check('api_keys_share_personal_mcp_chk', sql`not ${t.sharePersonal} or ${t.audience} = 'mcp'`),
+    check(
+      'api_keys_token_or_oauth_chk',
+      sql`(${t.oauthClientId} is null) = (${t.tokenHash} is not null) and (${t.oauthClientId} is null or ${t.audience} = 'mcp')`,
+    ),
     check('api_keys_access_chk', sql`${t.access} in ('read', 'write')`),
     check('api_keys_admin_not_library_limited_chk', sql`not (${t.admin} and ${t.libraryLimited})`),
     check('api_keys_expires_after_created_chk', sql`${t.expiresAt} is null or ${t.expiresAt} > ${t.createdAt}`),

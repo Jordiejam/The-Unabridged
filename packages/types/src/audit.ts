@@ -13,6 +13,7 @@ export enum AuditAction {
   ApiKeyRegenerate = "auth.api_key.regenerate",
   ApiKeyRevoke = "auth.api_key.revoke",
   ApiKeyRevokeAll = "auth.api_key.revoke_all",
+  McpConnect = "auth.mcp.connect",
 
   MagicLinkCreate = "magic_link.create",
   MagicLinkLogin = "magic_link.login",
@@ -354,6 +355,7 @@ export const AUDIT_SECURITY_GROUPS = {
     AuditAction.ApiKeyRegenerate,
     AuditAction.ApiKeyRevoke,
     AuditAction.ApiKeyRevokeAll,
+    AuditAction.McpConnect,
     AuditAction.MagicLinkCreate,
     AuditAction.MagicLinkRevoke,
     AuditAction.MagicLinkActivate,

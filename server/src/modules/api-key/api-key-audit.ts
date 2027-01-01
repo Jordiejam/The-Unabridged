@@ -9,7 +9,9 @@ export function createdKeyMeta(_req: AuditRequest, body: unknown): Record<string
   return {
     keyId: key.id,
     name: key.name,
+    audience: key.audience,
     access: key.access,
+    sharePersonal: key.sharePersonal,
     admin: key.admin,
     libraryLimited: key.libraryIds !== null,
     issuedBy: key.createdBy?.username ?? null,

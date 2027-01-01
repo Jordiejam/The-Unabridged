@@ -9,5 +9,6 @@ import { ReadingTimelineService } from './reading-timeline.service';
   imports: [UserStatisticsModule],
   controllers: [ReadingTimelineController],
   providers: [ReadingTimelineService, ReadingTimelineRepository],
+  exports: [ReadingTimelineService],
 })
 export class ReadingTimelineModule {}

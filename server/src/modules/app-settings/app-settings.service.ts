@@ -146,6 +146,9 @@ export class AppSettingsService {
     if (API_KEY_MANAGED_SETTING_KEYS.includes(key)) {
       throw new BadRequestException(`Setting '${key}' is managed by the API key settings endpoint and cannot be written here`);
     }
+    if (key === APP_SETTING_KEYS.MCP_ENABLED) {
+      throw new BadRequestException('Use the MCP settings endpoint to update this setting');
+    }
     if (key.startsWith(AI_MANAGED_SETTING_PREFIX)) {
       throw new BadRequestException(`Setting '${key}' is managed by the AI settings endpoints and cannot be written here`);
     }
@@ -322,6 +325,19 @@ export class AppSettingsService {
     ]);
     this.runtimeSettingCache.clearForScope('app-settings');
     return this.getApiKeySettings();
+  }
+
+  /** Read on every MCP request. Off until an administrator turns it on. */
+  async getMcpEnabled(): Promise<boolean> {
+    return this.runtimeSettingCache.get('app-settings', 'mcp', async () => {
+      const settings = await this.getValues([APP_SETTING_KEYS.MCP_ENABLED]);
+      return parseBooleanSetting(settings.get(APP_SETTING_KEYS.MCP_ENABLED), false);
+    });
+  }
+
+  async setMcpEnabled(enabled: boolean): Promise<void> {
+    await this.repo.upsert(APP_SETTING_KEYS.MCP_ENABLED, String(enabled));
+    this.runtimeSettingCache.clearForScope('app-settings');
   }
 
   async updateOidcConfig(config: Partial<OidcFullConfig>): Promise<OidcFullConfig> {

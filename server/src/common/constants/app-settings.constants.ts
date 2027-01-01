@@ -41,6 +41,7 @@ export const APP_SETTING_KEYS = {
   HARDCOVER_ENABLED: 'hardcover_enabled',
   API_KEYS_ENABLED: 'api_keys_enabled',
   API_KEYS_MAX_LIFETIME_DAYS: 'api_keys_max_lifetime_days',
+  MCP_ENABLED: 'mcp_enabled',
 } as const;
 
 /** Written only through the API key settings endpoint, which validates them together. */
