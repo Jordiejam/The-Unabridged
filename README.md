@@ -40,7 +40,7 @@ Set `APP_URL`, `BOOKS_HOST_PATH`, `POSTGRES_PASSWORD`, `JWT_SECRET`, and `SETUP_
 docker compose up -d
 ```
 
-See [docs/STORAGE.md](docs/STORAGE.md) for storage requirements and [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) for development guides.
+See [docs/ROADMAP.md](docs/ROADMAP.md) for the phase plan, [docs/STORAGE.md](docs/STORAGE.md) for storage requirements, and [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) for development guides.
 
 ## BookOrbit Mobile App Compatibility
 

@@ -1,6 +1,8 @@
-# BookOrbit Documentation
+# The Unabridged Documentation
 
-For installation and day-to-day use, see the [user documentation](https://bookorbit.app/what-is-bookorbit).
+For overview, installation, and mobile compatibility contracts, see the [repository README](../README.md).
+
+- [Roadmap](ROADMAP.md): vision, compatibility and legal guardrails, and phase plan.
 
 ## Feature guides
 
