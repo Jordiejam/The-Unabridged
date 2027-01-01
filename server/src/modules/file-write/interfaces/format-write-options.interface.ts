@@ -15,4 +15,6 @@ export interface FormatWriteOptions {
   preserveTrackIdentity?: boolean;
   /** This file's chapters, on its own clock. Only an explicit chapter write passes them. */
   chapters?: FileChapterSpan[];
+  /** Optional cancellation signal for long-running FFmpeg writes such as generated M4B tagging. */
+  signal?: AbortSignal;
 }

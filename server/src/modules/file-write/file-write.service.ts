@@ -1,6 +1,6 @@
 import { PathService } from '../path/path.service';
 import { libraryFilePolicy, READ_ONLY_LIBRARY_MESSAGE } from '../../common/services/library-file-policy';
-import { ConflictException, Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
+import { ConflictException, Injectable, Logger, NotFoundException, OnModuleDestroy } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { readFile, stat } from 'fs/promises';
 
@@ -33,7 +33,7 @@ import {
   type FileWriteCapabilityFile,
   type FileWriteCapabilityLibraryConfig,
 } from './file-write-capability';
-import { CBX_FORMATS, COMIC_FIELDS_SCANS_MISS, createBookWriteFieldMask } from './file-write.constants';
+import { CBX_FORMATS, COMIC_FIELDS_SCANS_MISS, createBookWriteFieldMask, FORMAT_M4B } from './file-write.constants';
 import { FileLockService, bookOperationLockKey } from './file-lock.service';
 import { FileWriteRepository } from './file-write.repository';
 import { FormatWriterRegistry } from './format-writer.registry';
@@ -378,6 +378,26 @@ export class FileWriteService implements OnModuleDestroy {
       }
     }
     return { ...result, code: audioCoverEmbedCode(result) };
+  }
+
+  /**
+   * Writes the book's metadata, audiobook cover and the given chapters into an M4B that is not a
+   * library file yet, such as one a conversion has just made. As with a generated read-along, the
+   * library's write settings do not apply. Returns the title it was given.
+   */
+  async tagGeneratedAudiobook(
+    bookId: number,
+    filePath: string,
+    chapters: FileChapterSpanList,
+    signal?: AbortSignal,
+  ): Promise<{ title: string | null }> {
+    const payload = await this.fileWriteRepo.loadPayload(bookId);
+    if (!payload) throw new NotFoundException(`Book ${bookId} not found`);
+    const coverBytes = await this.loadCoverBytes(bookId, 'audio');
+    await this.registry
+      .get(FORMAT_M4B)!
+      .write(filePath, { ...payload, coverBytes }, { fieldMask: createBookWriteFieldMask(), dryRun: false, chapters, signal });
+    return { title: payload.title?.trim() || null };
   }
 
   /** The books among `bookIds` that hold a read-along EPUB, so a bulk embed visits only those. */

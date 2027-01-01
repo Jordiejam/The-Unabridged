@@ -659,6 +659,38 @@ describe('probeAudioDurationMs', () => {
   });
 });
 
+describe('AudioMetadataEmbedder abort signal', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    randomUUIDMock.mockReturnValue('fixed-id');
+    execFileMock.mockImplementation(
+      (_bin: string, _args: string[], _options: unknown, callback: (error: Error | null, stdout: string, stderr: string) => void) => {
+        callback(new Error('ffprobe failed'), '', '');
+      },
+    );
+    unlinkMock.mockResolvedValue(undefined);
+  });
+
+  it('forwards signal to runFfmpeg and skips the mp4 muxer retry when aborted', async () => {
+    const controller = new AbortController();
+    mocks.runFfmpeg.mockImplementationOnce(() => {
+      controller.abort(new Error('cancelled'));
+      return Promise.reject(new Error('cancelled'));
+    });
+    const embedder = new AudioMetadataEmbedder({ ffmpegPath: 'ffmpeg', ffprobePath: 'ffprobe' } as never);
+
+    await expect(
+      embedder.embedMetadata('/books/audio/book.m4b', 'm4b', {
+        metadata: [{ key: 'title', value: 'Book' }],
+        signal: controller.signal,
+      }),
+    ).rejects.toThrow('cancelled');
+
+    expect(mocks.runFfmpeg).toHaveBeenCalledTimes(1);
+    expect(mocks.runFfmpeg).toHaveBeenCalledWith('ffmpeg', expect.any(Array), { signal: controller.signal });
+  });
+});
+
 function getInputs(args: string[]): string[] {
   return args.flatMap((arg, index) => (arg === '-i' ? [args[index + 1]!] : []));
 }

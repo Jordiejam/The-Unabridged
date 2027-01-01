@@ -1,5 +1,6 @@
 import type { Component } from 'vue'
 import {
+  FileAudio,
   ArrowUpToLine,
   AudioLines,
   BookSearch,
@@ -42,6 +43,7 @@ const TYPE_ICONS: Partial<Record<JobType, Component>> = {
   'read-along': AudioLines,
   'book-merge': Merge,
   'chapter-edit': ListOrdered,
+  'audiobook-conversion': FileAudio,
   'chapter-lookup': ScanSearch,
   'duplicate-scan': Copy,
   'request-download': Download,

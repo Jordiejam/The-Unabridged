@@ -35,6 +35,7 @@ export class AudioFormatWriter implements FormatWriter {
       coverBytes: hasWritableCover(payload, options) ? payload.coverBytes : null,
       metadata,
       chapters: options.chapters ?? null,
+      ...(options.signal ? { signal: options.signal } : {}),
     });
     return { status: 'success', fieldsWritten, durationMs: Date.now() - start };
   }

@@ -14,6 +14,7 @@ import {
 } from '@bookorbit/types';
 
 import type { RequestUser } from '../../common/types/request-user';
+import { relocateConvertedPosition } from '../../common/utils/audiobook-conversion-timeline';
 import { audiobookLayout, computeAudiobookPositionsKey } from '../../common/utils/audiobook-chapters.utils';
 import type { BookmarkRow } from '../../db/schema';
 import { AchievementEventsService, AUDIOBOOK_PROGRESS_CHANGED_EVENT } from '../achievement/achievement-events.service';
@@ -108,13 +109,14 @@ export class AudiobookService {
 
   async putPlaybackState(
     bookId: number,
-    dto: PutAudiobookPlaybackStateDto,
+    request: PutAudiobookPlaybackStateDto,
     user: RequestUser,
     userAgent?: string,
     savedFrom: string | null = null,
   ): Promise<AudiobookPlaybackState> {
     const context = await this.loadManifestContext(bookId, user);
     const { files, tracks, preferred } = context.layout;
+    const dto = await this.withCurrentAsset(bookId, request, context);
     const source = files.find((file) => this.assetId(file.publicId) === dto.assetId);
     let manifestRevision = dto.manifestRevision;
     if (manifestRevision !== context.manifest.revision) {
@@ -212,6 +214,25 @@ export class AudiobookService {
       manifestRevision,
       clientKind: values.clientKind,
     };
+  }
+
+  /**
+   * A phone that downloaded the book before it was converted to one file, or before that was undone,
+   * reports positions in files the book no longer has. Released iOS never recovers from the 412 it
+   * would get, so the position is moved to where that audio is now.
+   */
+  private async withCurrentAsset(
+    bookId: number,
+    request: PutAudiobookPlaybackStateDto,
+    context: ManifestContext,
+  ): Promise<PutAudiobookPlaybackStateDto> {
+    const current = new Set(context.layout.files.map((file) => file.publicId));
+    const publicId = request.assetId.replace(/^aud_/, '');
+    if (current.has(publicId)) return request;
+    const conversions = await this.repo.findConversions(bookId);
+    const moved = relocateConvertedPosition(conversions, current, publicId, request.positionMs);
+    if (!moved) return request;
+    return { ...request, assetId: this.assetId(moved.publicId), positionMs: moved.positionMs, manifestRevision: context.manifest.revision };
   }
 
   async deletePlaybackState(bookId: number, user: RequestUser): Promise<void> {

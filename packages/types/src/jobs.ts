@@ -15,6 +15,7 @@ export const JOB_TYPES = [
   "read-along",
   "book-merge",
   "chapter-edit",
+  "audiobook-conversion",
   "chapter-lookup",
   "duplicate-scan",
   "request-download",

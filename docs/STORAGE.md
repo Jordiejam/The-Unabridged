@@ -21,6 +21,12 @@ Metadata and cover edits in a read-only library stay in BookOrbit. Deleting a bo
 
 On writable libraries, manual **Write & Rename** remains available when automatic file updates are disabled. The **Read-only library** setting blocks manual writes and renames as well.
 
+## Audiobooks converted to M4B
+
+Converting a multi-file audiobook replaces its files with one M4B. The original files move to a hidden `.bookorbit-originals` folder at the top of the same library folder, which scans skip, so they use space until someone deletes them from the book's **Files** tab. Deleting the book leaves them there. Undoing a conversion puts them back where they were.
+
+The M4B is built in the application data folder first, which needs free space for about twice its size.
+
 ## What to back up
 
 Back up the PostgreSQL database and the application data folder together: `data/app` on the host, `/data` in the Docker image. Keep the `.env` file with its encryption keys as well.

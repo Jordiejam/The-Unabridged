@@ -27,6 +27,7 @@ export const BOOK_FILE_RETIRE_RULES: Readonly<Record<string, BookFileRetireRuleK
   'koreader_page_stats.book_file_id': 'survivor-wins',
   'koreader_progress_resets.book_file_id': 'newer-wins',
   'koreader_session_tombstones.book_file_id': 'survivor-wins',
+  'audiobook_conversion_jobs.output_file_id': 'repoint',
   'book_file_chapters.book_file_id': 'drop',
   'book_file_texts.file_id': 'drop',
   'book_file_audio_timelines.file_id': 'drop',

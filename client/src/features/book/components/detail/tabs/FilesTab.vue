@@ -19,6 +19,7 @@ import FileListCard from '../files/FileListCard.vue'
 import FileDetailCard from '../files/FileDetailCard.vue'
 import WriteBackCard from '../files/WriteBackCard.vue'
 import AddBookFileModal from './AddBookFileModal.vue'
+import AudiobookConversionPanel from '@/features/audiobook-conversion/components/AudiobookConversionPanel.vue'
 import ReadAloudDialog from '@/features/read-aloud/components/ReadAloudDialog.vue'
 import ReadAloudJobCard from '@/features/read-aloud/components/ReadAloudJobCard.vue'
 import { useReadAloud } from '@/features/read-aloud/composables/useReadAloud'
@@ -57,6 +58,10 @@ const canUpload = computed(() => !props.book?.libraryReadOnly && hasLibraryPermi
 const canDownload = computed(() => hasPermission('library_download'))
 const canEdit = computed(() => canEditMetadata.value && !props.book?.libraryReadOnly)
 const canDelete = computed(() => !props.book?.libraryReadOnly && hasLibraryPermission(Permission.LibraryDeleteBooks, props.book?.libraryId, 'editor'))
+/** Files that are all in different formats are copies of one recording rather than parts of it. */
+const audioPartCount = computed(() =>
+  new Set(audioFiles.value.map((file) => file.format)).size < audioFiles.value.length ? audioFiles.value.length : 0,
+)
 /** Demo accounts are refused by every read-aloud route, so they never see the entry or probe for it. */
 const canGenerateReadAloud = computed(() => hasPermission(Permission.LibraryGenerateReadAloud) && !isDemoRestrictedAccount.value)
 const readAloudBookId = computed(() => props.book.id)
@@ -98,6 +103,10 @@ const readAloudCardJob = computed(() => {
 const readAloudNote = computed(() =>
   readAloudEntryNote(readAloudEntry.value, { failedChecks: readAloud.failedChecks.value, jobCardShown: readAloudCardJob.value !== null }, t),
 )
+
+function handleFilesChanged() {
+  emit('refetch')
+}
 
 function handleReadAloudCompleted() {
   emit('refetch')
@@ -431,6 +440,14 @@ async function confirmDelete() {
       @start-over="startOverReadAloud"
       @open-output="openReadAloudOutput"
       @show-output="showReadAloudOutput"
+    />
+
+    <AudiobookConversionPanel
+      :book-id="book.id"
+      :track-count="audioPartCount"
+      :can-convert="canEdit"
+      :can-delete-originals="canDelete"
+      @files-changed="handleFilesChanged"
     />
 
     <!-- Empty state -->

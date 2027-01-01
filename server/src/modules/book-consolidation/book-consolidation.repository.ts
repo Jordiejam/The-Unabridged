@@ -981,6 +981,7 @@ export class BookConsolidationRepository {
     await tx.execute(sql`update audiobook_progress set current_file_id = ${w} where current_file_id = ${l}`);
     await tx.execute(sql`update read_aloud_jobs set output_file_id = ${w} where output_file_id = ${l}`);
     await tx.execute(sql`update read_aloud_jobs set replace_file_id = ${w} where replace_file_id = ${l}`);
+    await tx.execute(sql`update audiobook_conversion_jobs set output_file_id = ${w} where output_file_id = ${l}`);
     await tx.execute(sql`update story_guide_imports set file_id = ${w} where file_id = ${l}`);
     await tx.execute(sql`
       update read_aloud_alignments set epub_file_id = ${w}

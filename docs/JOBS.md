@@ -38,6 +38,7 @@ Holding any permission in the table opens the page. Each type then decides which
 | Read-aloud          | Generate read-aloud books                     | App settings                      |
 | Book merge          | Merge books                                   | App settings                      |
 | Chapters            | Edit metadata                                 | App settings                      |
+| M4B conversion      | Edit metadata                                 | App settings                      |
 | Chapter lookup      | Edit metadata                                 | App settings                      |
 | Duplicate scan      | Delete books, or Merge books                  | App settings                      |
 | Request download    | Download books directly                       | Manage book requests              |

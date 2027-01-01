@@ -70,6 +70,7 @@ export const BOOK_MERGE_RULES: Readonly<Record<string, BookMergeRuleKind>> = {
   'chapter_lookup_queue.book_id': 'block-if-active',
   'book_chapter_jobs.book_id': 'block-if-active',
   'read_aloud_jobs.book_id': 'block-if-active',
+  'audiobook_conversion_jobs.book_id': 'block-if-active',
   'file_write_log.book_id': 'repoint',
   'email_send_log.book_id': 'repoint',
   'book_requests.matched_book_id': 'repoint',

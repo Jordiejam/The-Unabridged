@@ -266,6 +266,7 @@ export class BookMergeRepository {
         select book_id, 'metadata_fetch' as reason from book_metadata_fetch_queue where book_id in ${bookIds} and status = 'processing'
         union select book_id, 'chapter_lookup' from chapter_lookup_queue where book_id in ${bookIds} and status = 'processing'
         union select book_id, 'chapter_job' from book_chapter_jobs where book_id in ${bookIds} and status in ('queued', 'processing')
+        union select book_id, 'audiobook_conversion' from audiobook_conversion_jobs where book_id in ${bookIds} and status in ('queued', 'processing')
         union select book_id, 'read_aloud' from read_aloud_jobs where book_id in ${bookIds} and status in ('queued', 'processing', 'awaiting_review')
         union select target_book_id, 'upload' from upload_sessions where target_book_id in ${bookIds} and status in ('receiving', 'processing')
       `),
