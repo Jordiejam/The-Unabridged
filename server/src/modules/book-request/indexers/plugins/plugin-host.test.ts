@@ -41,6 +41,9 @@ function config(overrides: Partial<ResolvedIndexerConfig> = {}): ResolvedIndexer
     isbnSearchDisabled: false,
     settings: null,
     networkProfile: null,
+    perIndexerTimeoutSeconds: 20,
+    overallSearchBudgetSeconds: null,
+    autoExpandCategories: false,
     ...overrides,
   };
 }
@@ -496,6 +499,63 @@ describe('PluginIndexerAdapter', () => {
       });
     });
 
+    it.each([
+      [5, 25_000],
+      [20, 25_000],
+      [60, 60_000],
+    ])('allows a grab from a source set to %i seconds %i ms', async (perIndexerTimeoutSeconds, expected) => {
+      const timeout = vi.spyOn(AbortSignal, 'timeout');
+      fetchMock.mockResolvedValue(new Response('ok'));
+      const { adapter } = makeAdapter({
+        fetchTorrentFile: async (_release, _config, host) => {
+          await host.fetch('https://tracker.example.com/details');
+          return new Uint8Array([1]);
+        },
+      });
+
+      try {
+        await adapter.fetchTorrentFile!(
+          { indexerId: 4, guid: 'g', title: 't', sizeBytes: null, seeders: null, leechers: null },
+          config({ perIndexerTimeoutSeconds }),
+        );
+        expect(timeout).toHaveBeenCalledWith(expected);
+        expect(timeout.mock.calls.every(([ms]) => ms === expected)).toBe(true);
+      } finally {
+        timeout.mockRestore();
+      }
+    });
+
+    it('keeps the 25 second per-request ceiling when a plugin call has no outer deadline', async () => {
+      const timeout = vi.spyOn(AbortSignal, 'timeout');
+      fetchMock.mockResolvedValue(new Response('ok'));
+      const { adapter } = makeAdapter({
+        test: async (_config, host) => {
+          await host.fetch('https://tracker.example.com/ping');
+          return { ok: true, latencyMs: 1 };
+        },
+      });
+
+      try {
+        await adapter.test(config({ perIndexerTimeoutSeconds: 180 }));
+        expect(timeout.mock.calls).toEqual([[25_000]]);
+      } finally {
+        timeout.mockRestore();
+      }
+    });
+
+    it('ends a grab that never settles once its overall deadline expires', async () => {
+      const realTimeout = AbortSignal.timeout.bind(AbortSignal);
+      const timeout = vi.spyOn(AbortSignal, 'timeout').mockImplementationOnce(() => realTimeout(20));
+      const { adapter } = makeAdapter({ fetchTorrentFile: () => new Promise(() => {}) });
+      try {
+        await expect(
+          adapter.fetchTorrentFile!({ indexerId: 4, guid: 'g', title: 't', sizeBytes: null, seeders: null, leechers: null }, config()),
+        ).rejects.toMatchObject({ failure: 'timeout' });
+      } finally {
+        timeout.mockRestore();
+      }
+    });
+
     /**
      * The deadline reaches a plugin's fetches and nothing else. One awaiting a promise of its own
      * that never settles used to hold a search slot for the life of the process, and the
@@ -560,6 +620,51 @@ describe('PluginIndexerAdapter', () => {
       await expect(
         adapter.fetchTorrentFile!({ indexerId: 4, guid: 'g', title: 't', sizeBytes: null, seeders: null, leechers: null }, config()),
       ).rejects.toThrow(/too large/);
+    });
+
+    describe('fetching the picked release', () => {
+      const INFO_HASH = 'a'.repeat(40);
+      const MAGNET = `magnet:?xt=urn:btih:${INFO_HASH}&dn=Dune`;
+      const release = { indexerId: 4, guid: 'g', title: 't', sizeBytes: null, seeders: null, leechers: null };
+
+      function fetchReturning(value: unknown) {
+        const { adapter } = makeAdapter({ fetchTorrentFile: (() => Promise.resolve(value)) as IndexerPlugin['fetchTorrentFile'] });
+        return adapter.fetchTorrentFile!(release, config());
+      }
+
+      it('passes a magnet through', async () => {
+        await expect(fetchReturning({ magnet: ` ${MAGNET}\n` })).resolves.toEqual({ magnet: MAGNET });
+      });
+
+      it.each([
+        ['another scheme', 'https://tracker.example.com/1.torrent', /not a magnet link/],
+        ['no infohash', 'magnet:?dn=Dune', /no BitTorrent v1 infohash/],
+        ['a malformed infohash', 'magnet:?xt=urn:btih:nope', /no BitTorrent v1 infohash/],
+        ['more than a link holds', `${MAGNET}&tr=${'x'.repeat(4_000)}`, /too long/],
+      ])('refuses a magnet with %s as an indexer failure', async (_label, magnet, message) => {
+        const failure = await fetchReturning({ magnet }).catch((error: unknown) => error);
+
+        expect(failure).toBeInstanceOf(IndexerSearchException);
+        expect(failure).toMatchObject({ failure: 'error', message: expect.stringMatching(message) });
+        expect((failure as Error).message).toContain('Example Tracker');
+      });
+
+      it.each([undefined, null, MAGNET, {}, { magnet: 7 }, [1, 2, 3]])('refuses %j, which is neither a file nor a magnet', async (value) => {
+        const failure = await fetchReturning(value).catch((error: unknown) => error);
+
+        expect(failure).toBeInstanceOf(IndexerSearchException);
+        expect(failure).toMatchObject({ failure: 'error', message: 'Example Tracker returned neither a .torrent file nor a magnet link' });
+      });
+
+      it.each([
+        ['a Uint8Array', new Uint8Array([1, 2, 3])],
+        ['a bare ArrayBuffer', new Uint8Array([1, 2, 3]).buffer],
+      ])('returns .torrent bytes from %s as a Buffer', async (_label, bytes) => {
+        const fetched = await fetchReturning(bytes);
+
+        expect(Buffer.isBuffer(fetched)).toBe(true);
+        expect(fetched).toEqual(Buffer.from([1, 2, 3]));
+      });
     });
 
     /**

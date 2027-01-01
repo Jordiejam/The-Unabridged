@@ -5026,7 +5026,9 @@
             "credentialBrief": "Stored encrypted.",
             "allowPrivateAddressBrief": "Off by default. Only needed when the source is on your local network.",
             "searchByIsbn": "Search by ISBN",
-            "searchByIsbnBrief": "On by default. Turn it off if this source returns the wrong book for an exact ISBN, and it will be searched by title and author instead."
+            "searchByIsbnBrief": "On by default. Turn it off if this source returns the wrong book for an exact ISBN, and it will be searched by title and author instead.",
+            "searchTimeout": "Search timeout (seconds)",
+            "searchTimeoutBrief": "How long a search may take. Raising it also gives plugin and direct sources longer when you pick a release."
           },
           "color": {
             "label": "Color",
@@ -5088,6 +5090,7 @@
           "errors": {
             "loadFailed": "Could not load indexers",
             "saveFailed": "Could not save that indexer",
+            "searchTimeout": "Enter a whole number from {min} to {max}.",
             "deleteFailed": "Could not delete that source",
             "testFailed": "Could not reach that indexer",
             "nameAndUrlRequired": "A name and a base URL are required",
@@ -6717,6 +6720,7 @@
       "copied": "Copied",
       "copyFailed": "The address could not be copied. Select it and copy it by hand.",
       "notSecure": "This address does not start with https, so Claude on the web and on phones cannot reach it. Set APP_URL to the public https address of this server. Claude Code on the same network can still connect.",
+      "apiKeysDisabled": "API keys are turned off on this server, so AI assistants cannot connect or make requests until API keys are turned back on.",
       "connectTitle": "How to connect",
       "connectClaude": "In Claude on the web, open Settings, then Connectors, and add a custom connector with the address above. It then works in the Claude phone and desktop apps too. This server must be reachable from the internet over https.",
       "connectCode": "In Claude Code, run this command, then sign in with /mcp:",

@@ -82,6 +82,15 @@ onMounted(load)
 
       <template v-if="settings.enabled">
         <div
+          v-if="!settings.apiKeysEnabled"
+          class="flex gap-3 rounded-lg border border-[var(--pill-warning)]/40 bg-[var(--pill-warning)]/10 px-4 py-3 text-[var(--pill-warning)]"
+          data-testid="mcp-api-keys-disabled"
+        >
+          <TriangleAlert :size="18" class="mt-0.5 shrink-0" aria-hidden="true" />
+          <p class="text-sm">{{ t('mcp.admin.apiKeysDisabled') }}</p>
+        </div>
+
+        <div
           v-if="!settings.secure"
           class="flex gap-3 rounded-lg border border-[var(--pill-warning)]/40 bg-[var(--pill-warning)]/10 px-4 py-3 text-[var(--pill-warning)]"
           data-testid="mcp-not-secure"

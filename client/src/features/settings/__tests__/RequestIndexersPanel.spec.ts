@@ -110,6 +110,7 @@ function indexer(overrides: Partial<IndexerItem> = {}): IndexerItem {
     categories: { ebook: [7020], audiobook: [3030] },
     disabledMediaKinds: [],
     isbnSearchDisabled: false,
+    searchTimeoutSeconds: 20,
     settings: {},
     networkProfile: null,
     lastTestedAt: null,
@@ -1193,6 +1194,27 @@ describe('RequestIndexersPanel', () => {
         seedRatioGoal: 1.5,
         seedTimeMinutes: 60,
       })
+    })
+
+    it('saves a changed search timeout and refuses one outside the range', async () => {
+      const wrapper = await mountPanel({ adapters: [descriptor()], indexers: [indexer({ searchTimeoutSeconds: 45 })] })
+      await clickInPanel(wrapper, 'Edit My Prowlarr')
+      expect(sheet().querySelector<HTMLInputElement>('#indexer-search-timeout')?.value).toBe('45')
+
+      for (const invalid of ['4', '181', '']) {
+        typeInto('#indexer-search-timeout', invalid)
+        clickInSheet('Save')
+        await flushPromises()
+        expect(sheet().querySelector('#indexer-search-timeout-error')?.textContent).toContain('from 5 to 180')
+      }
+      expect(apiMock.mock.calls.some(([, init]) => init?.method === 'PUT')).toBe(false)
+
+      typeInto('#indexer-search-timeout', '60')
+      clickInSheet('Save')
+      await flushPromises()
+
+      const put = apiMock.mock.calls.find(([, init]) => init?.method === 'PUT')!
+      expect(JSON.parse(String((put[1] as RequestInit).body))).toMatchObject({ searchTimeoutSeconds: 60 })
     })
 
     it('populates values and serializes a clear as null rather than zero', async () => {

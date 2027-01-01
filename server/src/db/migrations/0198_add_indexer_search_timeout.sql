@@ -1,0 +1,2 @@
+ALTER TABLE "request_indexers" ADD COLUMN "search_timeout_seconds" integer DEFAULT 20 NOT NULL;--> statement-breakpoint
+ALTER TABLE "request_indexers" ADD CONSTRAINT "request_indexers_search_timeout_chk" CHECK ("request_indexers"."search_timeout_seconds" between 5 and 180);

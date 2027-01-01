@@ -59,6 +59,8 @@ export class McpAuthGuard implements CanActivate {
   /** A browser page on another site is never a client of this server. The protocol asks for this check. */
   private assertSameOrigin(request: McpHttpRequest): void {
     const origin = request.headers.origin;
-    if (origin !== undefined && origin !== new URL(this.settings.issuer).origin) throw new ForbiddenException('Origin not allowed');
+    if (origin !== undefined && (this.settings.issuerOrigin === null || origin !== this.settings.issuerOrigin)) {
+      throw new ForbiddenException('Origin not allowed');
+    }
   }
 }

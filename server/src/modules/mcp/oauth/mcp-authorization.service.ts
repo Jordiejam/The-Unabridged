@@ -89,6 +89,7 @@ export class McpAuthorizationService {
    */
   private async check(request: McpAuthorizationRequest): Promise<{ client: McpClient; redirect: URL }> {
     await this.settings.assertEnabled();
+    await this.settings.assertApiKeysEnabled();
     if (request.responseType !== 'code') refuseRequest('The app asked for an unsupported kind of sign-in');
     if (request.codeChallengeMethod !== 'S256' || !S256_CHALLENGE.test(request.codeChallenge)) refuseRequest('The app did not protect its request');
     if (request.resource !== undefined && request.resource !== this.settings.url) refuseRequest('The app asked for a different server');
@@ -98,6 +99,9 @@ export class McpAuthorizationService {
       refuseClient('The app asked to return to an address it does not own');
     }
     const redirect = new URL(request.redirectUri);
+    if (redirect.hash || redirect.username || redirect.password) {
+      refuseClient('The app asked to return to an invalid address');
+    }
     if (redirect.protocol !== 'https:' && !(redirect.protocol === 'http:' && isLoopback(redirect))) {
       refuseClient('The app asked to return to an address that is not secure');
     }

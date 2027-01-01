@@ -1391,8 +1391,15 @@
     {
       "idx": 198,
       "version": "7",
-      "when": 1798691357631,
-      "tag": "0198_add_mcp_server",
+      "when": 1798715805810,
+      "tag": "0198_add_indexer_search_timeout",
+      "breakpoints": true
+    },
+    {
+      "idx": 199,
+      "version": "7",
+      "when": 1798832150261,
+      "tag": "0199_add_mcp_server",
       "breakpoints": true
     }
   ]

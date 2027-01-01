@@ -1,6 +1,8 @@
 /** What any signed-in user may know about the MCP server. */
 export interface McpSettings {
   enabled: boolean;
+  /** False when API keys are disabled server-wide, which also stops MCP keys and connected apps. */
+  apiKeysEnabled: boolean;
   /** The address an MCP client connects to. */
   url: string;
   /** False when the address is not https, which hosted assistants cannot reach. */

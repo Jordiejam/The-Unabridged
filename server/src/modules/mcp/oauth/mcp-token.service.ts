@@ -4,6 +4,7 @@ import { HttpException, Injectable, Logger } from '@nestjs/common';
 
 import { ApiKeyAuthenticator } from '../../api-key/api-key.authenticator';
 import { ApiKeyService } from '../../api-key/api-key.service';
+import { isMcpSecret, MCP_TOKEN_PREFIX } from '../mcp-bearer';
 import { McpOauthError } from './mcp-oauth.error';
 import { McpOauthRepository } from './mcp-oauth.repository';
 
@@ -16,8 +17,6 @@ const REFRESH_LIFETIME_MS = 90 * DAY_MS;
 /** An app that lost the answer to a refresh may ask again this soon. Later, the token has been copied. */
 const REFRESH_RETRY_MS = MINUTE_MS;
 
-const PREFIX = { code: 'mcp_ac_', access: 'mcp_at_', refresh: 'mcp_rt_' } as const;
-const SECRET = /^[A-Za-z0-9_-]{43}$/;
 export const MCP_SCOPE = 'library:read';
 
 export interface TokenResponse {
@@ -28,16 +27,12 @@ export interface TokenResponse {
   scope: string;
 }
 
-export function newSecret(kind: keyof typeof PREFIX): string {
-  return `${PREFIX[kind]}${randomBytes(32).toString('base64url')}`;
+export function newSecret(kind: keyof typeof MCP_TOKEN_PREFIX): string {
+  return `${MCP_TOKEN_PREFIX[kind]}${randomBytes(32).toString('base64url')}`;
 }
 
 export function hashSecret(secret: string): string {
   return createHash('sha256').update(secret).digest('hex');
-}
-
-function isSecret(kind: keyof typeof PREFIX, value: string): boolean {
-  return value.startsWith(PREFIX[kind]) && SECRET.test(value.slice(PREFIX[kind].length));
 }
 
 const invalidGrant = () => new McpOauthError('invalid_grant', 'The code or token is not valid any more. Connect again');
@@ -55,14 +50,14 @@ export class McpTokenService {
 
   /** The key an access token belongs to, or null. The caller still checks the key itself. */
   async findAccess(token: string): Promise<{ keyId: number; ownerId: number } | null> {
-    if (!isSecret('access', token)) return null;
+    if (!isMcpSecret('access', token)) return null;
     const found = await this.repo.findToken(hashSecret(token));
-    if (!found || found.expiresAt.getTime() <= Date.now()) return null;
+    if (!found || found.kind !== 'access' || found.expiresAt.getTime() <= Date.now()) return null;
     return { keyId: found.keyId, ownerId: found.ownerId };
   }
 
   async exchangeCode(input: { code: string; clientId: string; redirectUri: string; codeVerifier: string }): Promise<TokenResponse> {
-    if (!isSecret('code', input.code)) throw invalidGrant();
+    if (!isMcpSecret('code', input.code)) throw invalidGrant();
     const codeHash = hashSecret(input.code);
     const code = await this.repo.claimCode(codeHash);
     if (!code) {
@@ -78,21 +73,21 @@ export class McpTokenService {
   }
 
   async refresh(input: { refreshToken: string; clientId: string }): Promise<TokenResponse> {
-    if (!isSecret('refresh', input.refreshToken)) throw invalidGrant();
+    if (!isMcpSecret('refresh', input.refreshToken)) throw invalidGrant();
     const token = await this.repo.findToken(hashSecret(input.refreshToken));
-    if (!token || token.clientId !== input.clientId || token.expiresAt.getTime() <= Date.now()) throw invalidGrant();
+    if (!token || token.kind !== 'refresh' || token.clientId !== input.clientId || token.expiresAt.getTime() <= Date.now()) throw invalidGrant();
+    if (!(await this.authenticator.actorForStoredKey(token.keyId, token.ownerId, 'mcp'))) throw invalidGrant();
     if (token.usedAt && Date.now() - token.usedAt.getTime() > REFRESH_RETRY_MS) {
       await this.revokeCompromised(token.ownerId, token.keyId, 'refresh_reused');
       throw invalidGrant();
     }
-    if (!(await this.authenticator.actorForStoredKey(token.keyId, token.ownerId, 'mcp'))) throw invalidGrant();
     await this.repo.markUsed(token.id);
     return this.issue(token.keyId, token.keyExpiresAt);
   }
 
   /** Giving up either token ends the whole connection, which is what disconnecting an app means. */
   async revoke(token: string): Promise<void> {
-    if (!isSecret('access', token) && !isSecret('refresh', token)) return;
+    if (!isMcpSecret('access', token) && !isMcpSecret('refresh', token)) return;
     const found = await this.repo.findToken(hashSecret(token));
     if (found) await this.apiKeys.revoke(found.ownerId, found.keyId);
   }

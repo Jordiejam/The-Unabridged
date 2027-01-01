@@ -3,7 +3,13 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ChevronDown, Loader2, Plug, Plus, RefreshCw, Server as ServerIcon, ServerCog, Trash2, TriangleAlert, Upload } from '@lucide/vue'
 import { toast } from 'vue-sonner'
-import { BOOK_REQUEST_MEDIA_KINDS, INDEXER_ADAPTER_TYPES, MAX_INDEXER_SEED_TIME_MINUTES } from '@bookorbit/types'
+import {
+  BOOK_REQUEST_MEDIA_KINDS,
+  INDEXER_ADAPTER_TYPES,
+  MAX_INDEXER_SEARCH_TIMEOUT_SECONDS,
+  MAX_INDEXER_SEED_TIME_MINUTES,
+  MIN_INDEXER_SEARCH_TIMEOUT_SECONDS,
+} from '@bookorbit/types'
 import type { IndexerAdapterDescriptor, IndexerItem, IndexerSettingsField } from '@bookorbit/types'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
@@ -143,6 +149,7 @@ const {
   handleBaseUrlInput,
   handleSeedRatioInput,
   handleSeedTimeInput,
+  handleSearchTimeoutInput,
   seedingAtDefaults,
   resetSeedingSettings,
   ratioSeedSummary,
@@ -1080,6 +1087,28 @@ function handleTestCurrent() {
               input-id="indexer-allow-private"
               :brief="t('settings.system.requests.indexers.fields.allowPrivateAddressBrief')"
             />
+            <SettingsField
+              :label="t('settings.system.requests.indexers.fields.searchTimeout')"
+              input-id="indexer-search-timeout"
+              :brief="t('settings.system.requests.indexers.fields.searchTimeoutBrief')"
+              :error="fieldErrors.searchTimeoutSeconds"
+            >
+              <template #default="{ describedBy, invalid }">
+                <input
+                  id="indexer-search-timeout"
+                  :value="draft.searchTimeoutSeconds"
+                  type="number"
+                  :min="MIN_INDEXER_SEARCH_TIMEOUT_SECONDS"
+                  :max="MAX_INDEXER_SEARCH_TIMEOUT_SECONDS"
+                  step="1"
+                  inputmode="numeric"
+                  class="settings-control"
+                  :aria-describedby="describedBy"
+                  :aria-invalid="invalid || undefined"
+                  @input="handleSearchTimeoutInput"
+                />
+              </template>
+            </SettingsField>
           </div>
         </SettingsSection>
 

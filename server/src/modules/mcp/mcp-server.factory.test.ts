@@ -57,10 +57,13 @@ describe('McpServerFactory', () => {
 });
 
 describe('helpers', () => {
-  it('counts requests by credential without keeping it, and by address when there is none', () => {
-    const tracked = mcpRateLimitTracker({ headers: { authorization: 'Bearer abc' }, ip: '10.0.0.1' });
+  it('counts requests by well-formed credential without keeping it, and falls back to address otherwise', () => {
+    const mcpToken = `mcp_at_${'a'.repeat(43)}`;
+    const tracked = mcpRateLimitTracker({ headers: { authorization: `Bearer ${mcpToken}` }, ip: '10.0.0.1' });
     expect(tracked).toMatch(/^credential:[0-9a-f]{64}$/);
-    expect(mcpRateLimitTracker({ headers: { authorization: 'Bearer abc' }, ip: '10.0.0.2' })).toBe(tracked);
+    expect(mcpRateLimitTracker({ headers: { authorization: `Bearer ${mcpToken}` }, ip: '10.0.0.2' })).toBe(tracked);
+    expect(mcpRateLimitTracker({ headers: { authorization: 'Bearer bogus-token' }, ip: '10.0.0.1' })).toBe('ip:10.0.0.1');
+    expect(mcpRateLimitTracker({ headers: { 'x-api-key': 'not-a-valid-key' }, ip: '10.0.0.1' })).toBe('ip:10.0.0.1');
     expect(mcpRateLimitTracker({ headers: {}, ip: '10.0.0.1' })).toBe('ip:10.0.0.1');
   });
 
