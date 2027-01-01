@@ -12,6 +12,7 @@ import { readFileSync } from 'node:fs';
 
 import { Logger } from '@nestjs/common';
 import type { ConfigService } from '@nestjs/config';
+import { PRODUCT_IDENTITY } from '@bookorbit/types';
 
 import type { AppSettingsService } from '../modules/app-settings/app-settings.service';
 import { ReleaseNotesService } from '../modules/release-notes/release-notes.service';
@@ -72,7 +73,7 @@ async function main(): Promise<void> {
     else tag = args[i];
   }
 
-  const repo = repoOverride ?? env.GITHUB_RELEASES_REPO ?? 'bookorbit/bookorbit';
+  const repo = repoOverride ?? env.GITHUB_RELEASES_REPO ?? PRODUCT_IDENTITY.githubRepo;
   const token = env.GITHUB_RELEASES_TOKEN;
   const version = env.APP_VERSION;
 

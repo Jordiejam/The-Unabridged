@@ -47,9 +47,9 @@ export default defineConfig({
         'maskable-icon-512x512.png',
       ],
       manifest: {
-        name: 'BookOrbit',
-        short_name: 'BookOrbit',
-        description: 'Your personal book library and reading space',
+        name: 'The Unabridged',
+        short_name: 'Unabridged',
+        description: 'Personal library and reading space for ebooks, PDFs, audiobooks, and comics.',
         theme_color: '#1e1e18',
         background_color: '#fafaf8',
         display: 'standalone',

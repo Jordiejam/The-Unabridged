@@ -1,6 +1,7 @@
 import type { ConfigType } from '@nestjs/config';
 import { DocumentBuilder, SwaggerModule, type OpenAPIObject } from '@nestjs/swagger';
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
+import { PRODUCT_IDENTITY } from '@bookorbit/types';
 
 import { appConfig } from './config/config';
 
@@ -22,8 +23,8 @@ export async function setupSwaggerDocs(app: NestFastifyApplication, config: AppC
   await loadSwaggerPluginMetadata();
 
   const openApiConfig = new DocumentBuilder()
-    .setTitle('BookOrbit API')
-    .setDescription('BookOrbit server API')
+    .setTitle(`${PRODUCT_IDENTITY.name} API`)
+    .setDescription(`${PRODUCT_IDENTITY.name} server API`)
     .setVersion(config.version)
     .addBearerAuth(
       { type: 'http', scheme: 'bearer', description: 'A session access token, or an API key (`bok_...`) where the route accepts one.' },
@@ -35,7 +36,7 @@ export async function setupSwaggerDocs(app: NestFastifyApplication, config: AppC
   const documentFactory = () => normalizeSwaggerDocument(SwaggerModule.createDocument(app, openApiConfig));
 
   SwaggerModule.setup('api/docs', app, documentFactory, {
-    customSiteTitle: 'BookOrbit API Docs',
+    customSiteTitle: `${PRODUCT_IDENTITY.name} API Docs`,
     jsonDocumentUrl: 'api/docs-json',
     raw: ['json'],
     swaggerOptions: {

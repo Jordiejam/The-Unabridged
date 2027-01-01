@@ -313,7 +313,7 @@
           "label": "Style",
           "hint": "The overall look of the app. Mode, accent, corners and background keep their settings.",
           "bookorbit": {
-            "label": "BookOrbit",
+            "label": "Editorial",
             "description": "Tinted surfaces, glass panels and serif headings."
           },
           "nostalgia": {
@@ -13772,7 +13772,9 @@
       "supportAria": "Support BookOrbit on Ko-fi",
       "appLinks": {
         "ios": "Get the iOS app",
-        "android": "Android app coming soon"
+        "android": "Android app coming soon",
+        "bookorbitIos": "BookOrbit for iOS",
+        "bookorbitAndroid": "BookOrbit for Android"
       },
       "sectionHeader": {
         "add": "Add",
@@ -14060,10 +14062,10 @@
       "collectionsEmptyHint": "Collections group books you pick by hand."
     },
     "legalNotices": {
-      "about": "About BookOrbit",
+      "about": "About The Unabridged",
       "trigger": "Legal notices",
-      "title": "About BookOrbit",
-      "description": "BookOrbit attribution, licensing, and source code.",
+      "title": "About The Unabridged",
+      "description": "Attribution, licensing, and source code.",
       "poweredBy": "Powered by BookOrbit",
       "originalDevelopment": "This software contains material originally developed as BookOrbit.",
       "copyright": "Copyright (C) 2025-2026 neon.",
@@ -14071,7 +14073,13 @@
       "licenseSummary": "Licensed under the GNU Affero General Public License, version 3 only, with additional terms. This software is provided without warranty. You may redistribute and modify it under those terms.",
       "sourceCode": "Source code",
       "license": "AGPLv3 license",
-      "additionalTerms": "Additional terms"
+      "additionalTerms": "Additional terms",
+      "aboutFor": "About {name}",
+      "titleFor": "About {name}",
+      "descriptionFor": "Attribution, licensing, and source code for {name}.",
+      "originalProjectLabel": "Original project:",
+      "modifiedNotice": "This is a modified version of BookOrbit and is not an official BookOrbit release.",
+      "modifiedDate": "Modified: {date}"
     },
     "confirmDialog": {
       "typeToConfirm": "Type “{phrase}” to confirm"

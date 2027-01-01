@@ -20,27 +20,27 @@ const ANDROID_LOGO_PATH =
     <Tooltip>
       <TooltipTrigger as-child>
         <Button as-child variant="ghost" size="icon" class="size-[26px] rounded-md text-sidebar-foreground hover:bg-(--shell-accent-wash)">
-          <a :href="IOS_APP_STORE_URL" target="_blank" rel="noopener noreferrer" :aria-label="t('components.sidebar.appLinks.ios')">
+          <a :href="IOS_APP_STORE_URL" target="_blank" rel="noopener noreferrer" :aria-label="t('components.sidebar.appLinks.bookorbitIos')">
             <svg viewBox="0 0 24 24" class="size-[15.5px] fill-current" aria-hidden="true">
               <path :d="APPLE_LOGO_PATH" />
             </svg>
           </a>
         </Button>
       </TooltipTrigger>
-      <TooltipContent :side="isRail ? 'right' : 'top'">{{ t('components.sidebar.appLinks.ios') }}</TooltipContent>
+      <TooltipContent :side="isRail ? 'right' : 'top'">{{ t('components.sidebar.appLinks.bookorbitIos') }}</TooltipContent>
     </Tooltip>
 
     <Tooltip>
       <TooltipTrigger as-child>
         <Button as-child variant="ghost" size="icon" class="size-[26px] rounded-md text-sidebar-foreground hover:bg-(--shell-accent-wash)">
-          <a :href="ANDROID_PLAY_STORE_URL" target="_blank" rel="noopener noreferrer" :aria-label="t('common.appStores.googlePlay')">
+          <a :href="ANDROID_PLAY_STORE_URL" target="_blank" rel="noopener noreferrer" :aria-label="t('components.sidebar.appLinks.bookorbitAndroid')">
             <svg viewBox="0 0 24 24" class="size-[18px] fill-android-highlight" aria-hidden="true">
               <path :d="ANDROID_LOGO_PATH" />
             </svg>
           </a>
         </Button>
       </TooltipTrigger>
-      <TooltipContent :side="isRail ? 'right' : 'top'">{{ t('common.appStores.googlePlay') }}</TooltipContent>
+      <TooltipContent :side="isRail ? 'right' : 'top'">{{ t('components.sidebar.appLinks.bookorbitAndroid') }}</TooltipContent>
     </Tooltip>
   </div>
 </template>

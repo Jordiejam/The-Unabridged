@@ -2,6 +2,7 @@ export * from "./audit";
 export * from "./network-profile";
 export * from "./account-activity";
 export * from "./auth";
+export * from "./brand";
 export * from "./api-keys";
 export * from "./theme";
 export * from "./display-preferences";

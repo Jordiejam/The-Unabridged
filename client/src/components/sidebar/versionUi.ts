@@ -1,3 +1,5 @@
+import { PRODUCT_IDENTITY } from '@bookorbit/types'
+
 export type SidebarVersionUi = {
   currentLabel: string
   currentHref: string | null
@@ -7,8 +9,8 @@ export type SidebarVersionUi = {
   updateHref: string
 }
 
-const GITHUB_RELEASES_BASE = 'https://github.com/bookorbit/bookorbit/releases'
-const GITHUB_COMMIT_BASE = 'https://github.com/bookorbit/bookorbit/commit'
+const GITHUB_RELEASES_BASE = `${PRODUCT_IDENTITY.sourceUrl}/releases`
+const GITHUB_COMMIT_BASE = `${PRODUCT_IDENTITY.sourceUrl}/commit`
 
 function isVersionTag(value: string): boolean {
   return /^v\d+\.\d+\.\d+$/.test(value)

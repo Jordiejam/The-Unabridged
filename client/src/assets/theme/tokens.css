@@ -147,6 +147,7 @@
   /* Type. The bridge maps the Tailwind font utilities onto these, so a style can swap them at runtime. */
   --app-font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, sans-serif;
   --app-font-serif: 'Fraunces Variable', ui-serif, Georgia, serif;
+  --brand-font-serif: 'Fraunces Variable', ui-serif, Georgia, serif;
   --app-font-mono: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;
 
   /* App shell (sidebar + header): one card gap, one material.

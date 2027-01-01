@@ -13,7 +13,8 @@ import { ServerIdentityService } from '../server-identity/server-identity.servic
 import { StoryGuidesService } from '../story-guides/story-guides.service';
 import { VisionScanService } from '../vision-scan/vision-scan.service';
 import {
-  GITHUB_RELEASES_API,
+  DEFAULT_GITHUB_RELEASES_REPO,
+  githubLatestReleaseApiUrl,
   SEMVER_RE,
   UPDATE_CHECK_INTERVAL_MS,
   UPDATE_CHECK_MAX_RESPONSE_BYTES,
@@ -117,9 +118,14 @@ export class AppInfoService implements OnApplicationBootstrap {
     this.lastCheckTime = start;
     this.updateCheckInFlight = true;
     try {
-      this.logger.log(`[app-info.update_check] [start] version=${currentVersion} - checking for updates`);
-      const response = await fetch(GITHUB_RELEASES_API, {
-        headers: { Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' },
+      const repo = this.config.get<string>('app.githubReleasesRepo') ?? DEFAULT_GITHUB_RELEASES_REPO;
+      const token = this.config.get<string>('app.githubReleasesToken');
+      const headers: Record<string, string> = { Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' };
+      if (token) headers.Authorization = `Bearer ${token}`;
+
+      this.logger.log(`[app-info.update_check] [start] version=${currentVersion} repo="${sanitizeLogValue(repo)}" - checking for updates`);
+      const response = await fetch(githubLatestReleaseApiUrl(repo), {
+        headers,
         signal: AbortSignal.timeout(UPDATE_CHECK_TIMEOUT_MS),
       });
 

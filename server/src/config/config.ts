@@ -1,5 +1,6 @@
 import { registerAs } from '@nestjs/config';
 import { join, resolve } from 'path';
+import { PRODUCT_IDENTITY } from '@bookorbit/types';
 
 import { DEV_CLIENT_ORIGIN } from './dev-client-origin';
 export const appConfig = registerAs('app', () => ({
@@ -11,7 +12,7 @@ export const appConfig = registerAs('app', () => ({
   // a rebranded fork can change it.
   nativeRedirectUri: process.env.NATIVE_REDIRECT_URI?.trim() || 'bookorbit://oauth2-callback',
   version: process.env.APP_VERSION ?? 'Local build',
-  githubReleasesRepo: process.env.GITHUB_RELEASES_REPO?.trim() || 'bookorbit/bookorbit',
+  githubReleasesRepo: process.env.GITHUB_RELEASES_REPO?.trim() || PRODUCT_IDENTITY.githubRepo,
   githubReleasesToken: process.env.GITHUB_RELEASES_TOKEN?.trim() || undefined,
   metadataProviderDirectoryUrl: parseDirectoryUrl(process.env.METADATA_PROVIDER_DIRECTORY_URL),
   oidcAllowLocalIssuers: parseBooleanFlag(process.env.OIDC_ALLOW_LOCAL_ISSUERS, false),

@@ -31,9 +31,9 @@
   var style = readStoredValue('style', 'nostalgia')
   var surfacePalette = readStoredValue('surfacePalette', 'steel')
   var rawReach = localStorage.getItem('glowReach')
-  var storedReach = rawReach === null ? 50 : Number(rawReach)
-  var glowReach = isFinite(storedReach) ? Math.min(200, Math.max(0, storedReach)) : 50
-  var glowTexture = readStoredValue('glowTexture', 'galaxy')
+  var storedReach = rawReach === null ? 0 : Number(rawReach)
+  var glowReach = isFinite(storedReach) ? Math.min(200, Math.max(0, storedReach)) : 0
+  var glowTexture = readStoredValue('glowTexture', 'none')
   var systemDark = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-color-scheme: dark)').matches
   var isDark = theme === 'dark' || (theme !== 'light' && systemDark)
   if (isDark) root.classList.add('dark')

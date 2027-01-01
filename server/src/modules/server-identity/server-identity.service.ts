@@ -1,5 +1,5 @@
 import { Injectable, ServiceUnavailableException } from '@nestjs/common';
-import type { ServerIdentityResponse } from '@bookorbit/types';
+import { PRODUCT_IDENTITY, type ServerIdentityResponse } from '@bookorbit/types';
 
 import { ServerIdentityRepository } from './server-identity.repository';
 
@@ -20,6 +20,6 @@ export class ServerIdentityService {
   private async load(): Promise<ServerIdentityResponse> {
     const instanceId = await this.repository.getOrCreate();
     if (!instanceId) throw new ServiceUnavailableException('Server identity is unavailable');
-    return { product: 'bookorbit', protocolVersion: 1, instanceId };
+    return { product: PRODUCT_IDENTITY.protocolProduct, protocolVersion: 1, instanceId };
   }
 }

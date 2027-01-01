@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { TriangleAlert } from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
+import { PRODUCT_IDENTITY } from '@bookorbit/types'
 import { useDatabaseCollationWarning } from '@/composables/useDatabaseCollationWarning'
 
 const { t } = useI18n()
 const mismatch = useDatabaseCollationWarning()
+const collationGuideUrl = `${PRODUCT_IDENTITY.sourceUrl}/blob/main/docs/POSTGRES_COLLATION.md`
 </script>
 
 <template>
@@ -18,7 +20,7 @@ const mismatch = useDatabaseCollationWarning()
       {{ t('components.databaseCollation.warning') }}
       <a
         class="font-medium underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-ring"
-        href="https://github.com/bookorbit/bookorbit/blob/main/docs/POSTGRES_COLLATION.md"
+        :href="collationGuideUrl"
         target="_blank"
         rel="noopener noreferrer"
         >{{ t('components.databaseCollation.guide') }}</a

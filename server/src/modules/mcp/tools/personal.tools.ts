@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { PRODUCT_IDENTITY } from '@bookorbit/types';
 import { z } from 'zod';
 
 import type { RequestUser } from '../../../common/types/request-user';
@@ -27,8 +28,7 @@ export class PersonalTools implements McpToolGroup {
       defineTool({
         name: 'get_personal_notes',
         title: "Get the person's rating, review and bookmarks",
-        description:
-          "The person's own rating, written review and bookmarks for one book, as saved in BookOrbit. A null rating means not rated and a null review means none was written. Pages apply to the bookmarks.",
+        description: `The person's own rating, written review and bookmarks for one book, as saved in ${PRODUCT_IDENTITY.name}. A null rating means not rated and a null review means none was written. Pages apply to the bookmarks.`,
         input: notesInput,
         run: (args, user) => this.notes(args, user),
       }),

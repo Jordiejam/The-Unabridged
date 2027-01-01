@@ -3,7 +3,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { BadgeQuestionMark, ExternalLink, Info, KeyRound, LogOut, Settings, Sparkles, User } from '@lucide/vue'
-import { Permission } from '@bookorbit/types'
+import { PRODUCT_IDENTITY, Permission } from '@bookorbit/types'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -30,7 +30,7 @@ const props = defineProps<{ isRail: boolean; isMobile: boolean }>()
 
 const emit = defineEmits<{ navigate: [] }>()
 
-const DOCUMENTATION_URL = 'https://bookorbit.app/what-is-bookorbit'
+const DOCUMENTATION_URL = `${PRODUCT_IDENTITY.sourceUrl}#readme`
 
 const { t } = useI18n()
 const router = useRouter()
@@ -185,7 +185,7 @@ function handleNotificationNavigate() {
               </DropdownMenuItem>
               <DropdownMenuItem @click="handleAbout">
                 <Info :size="14" class="mr-2 text-muted-foreground" />
-                {{ t('components.legalNotices.about') }}
+                {{ t('components.legalNotices.aboutFor', { name: PRODUCT_IDENTITY.name }) }}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>

@@ -119,11 +119,12 @@ describe('theme-init', () => {
 
   it('paints the stored glow reach, off at zero', () => {
     runThemeInit(false)
-    expect(document.documentElement.getAttribute('data-glow')).toBe('on')
+    expect(document.documentElement.getAttribute('data-glow')).toBe('off')
     expect(document.documentElement.style.getPropertyValue('--glow-reach')).toBe(String(GLOW_REACH_DEFAULT / 100))
 
     localStorage.setItem('glowReach', JSON.stringify(60))
     runThemeInit(false)
+    expect(document.documentElement.getAttribute('data-glow')).toBe('on')
     expect(document.documentElement.style.getPropertyValue('--glow-reach')).toBe('0.6')
 
     localStorage.setItem('glowReach', JSON.stringify(0))

@@ -2,6 +2,7 @@
 import { computed, onMounted, onUnmounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Info, Keyboard, X } from '@lucide/vue'
+import { PRODUCT_IDENTITY } from '@bookorbit/types'
 import { useLegalNotices } from '@/components/legal/useLegalNotices'
 
 const { t } = useI18n()
@@ -64,7 +65,7 @@ function handleBackdropClick(e: MouseEvent) {
   }
 }
 
-function openAboutBookOrbit() {
+function openAbout() {
   emit('close')
   openLegalNotices()
 }
@@ -110,10 +111,10 @@ onUnmounted(() => document.removeEventListener('keydown', onKeyDown, true))
         <button
           type="button"
           class="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium text-foreground outline-hidden hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
-          @click="openAboutBookOrbit"
+          @click="openAbout"
         >
           <Info :size="13" aria-hidden="true" />
-          {{ t('components.legalNotices.about') }}
+          {{ t('components.legalNotices.aboutFor', { name: PRODUCT_IDENTITY.name }) }}
         </button>
       </div>
     </div>

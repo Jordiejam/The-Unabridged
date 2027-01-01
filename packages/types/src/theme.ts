@@ -108,13 +108,13 @@ export const SURFACE_OPACITY_DEFAULT = 92;
 /** Top glow reach, in percent of the active style's own reach. 0 turns the glow off. */
 export const GLOW_REACH_MIN = 0;
 export const GLOW_REACH_MAX = 200;
-export const GLOW_REACH_DEFAULT = 50;
+export const GLOW_REACH_DEFAULT = 0;
 
 /** The drawing under the top glow, for styles that lay one there (Nostalgia). "none" leaves the glow plain;
  *  "squares" is the grid Nostalgia first shipped with. */
 export const GLOW_TEXTURE_IDS = ["galaxy", "warp", "starfield", "constellations", "star-trails", "milky-way", "squares", "none"] as const;
 export type GlowTexture = (typeof GLOW_TEXTURE_IDS)[number];
-export const DEFAULT_GLOW_TEXTURE: GlowTexture = "galaxy";
+export const DEFAULT_GLOW_TEXTURE: GlowTexture = "none";
 
 /** A whole visual style: surfaces, type, shell material and component accents. Independent of
  *  mode, accent, radius and background, which keep their values when the style changes. */

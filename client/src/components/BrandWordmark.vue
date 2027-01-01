@@ -1,23 +1,21 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { PRODUCT_IDENTITY } from '@bookorbit/types'
 import BrandMark from '@/components/BrandMark.vue'
-import { BRAND_WORDMARK } from '@/lib/brand-mark'
 
 const props = withDefaults(defineProps<{ height?: number }>(), { height: 16 })
 
-const width = computed(() => Math.round((props.height * BRAND_WORDMARK.width) / BRAND_WORDMARK.height))
+const markSize = computed(() => Math.round(props.height * 1.18))
+const lockupStyle = computed(() => ({ gap: `${Math.round(props.height * 0.42)}px` }))
+const wordStyle = computed(() => ({
+  fontFamily: 'var(--brand-font-serif)',
+  fontSize: `${Math.round(props.height * 1.02)}px`,
+}))
 </script>
 
 <template>
-  <svg
-    xmlns="http://www.w3.org/2000/svg"
-    :width="width"
-    :height="height"
-    :viewBox="`0 0 ${BRAND_WORDMARK.width} ${BRAND_WORDMARK.height}`"
-    aria-hidden="true"
-  >
-    <path :d="BRAND_WORDMARK.book" class="fill-current" />
-    <BrandMark :x="BRAND_WORDMARK.galaxy.x" :y="BRAND_WORDMARK.galaxy.y" :size="BRAND_WORDMARK.galaxy.size" />
-    <path :d="BRAND_WORDMARK.rbit" class="fill-primary" />
-  </svg>
+  <span class="inline-flex items-center whitespace-nowrap leading-none text-current select-none" :style="lockupStyle" aria-hidden="true">
+    <BrandMark :size="markSize" class="shrink-0" />
+    <span class="font-semibold tracking-[-0.025em]" :style="wordStyle">{{ PRODUCT_IDENTITY.name }}</span>
+  </span>
 </template>

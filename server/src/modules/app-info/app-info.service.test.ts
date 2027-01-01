@@ -493,5 +493,27 @@ describe('AppInfoService', () => {
       expect(warnSpy).toHaveBeenCalledOnce();
       expect(warnSpy.mock.calls[0][0]).toContain('[fail]');
     });
+
+    it('uses configured githubReleasesRepo and optional githubReleasesToken', async () => {
+      const fetchSpy = vi.spyOn(global, 'fetch').mockResolvedValue(makeGithubResponse('v1.3.0'));
+      const config = {
+        get: vi.fn().mockImplementation((key: string) => {
+          if (key === 'app.version') return 'v1.2.3';
+          if (key === 'app.githubReleasesRepo') return 'custom-owner/custom-repo';
+          if (key === 'app.githubReleasesToken') return 'ghp_testtoken';
+          return undefined;
+        }),
+      } as unknown as ConfigService;
+
+      const service = makeService(config);
+      await service.onApplicationBootstrap();
+
+      expect(fetchSpy).toHaveBeenCalledWith(
+        'https://api.github.com/repos/custom-owner/custom-repo/releases/latest',
+        expect.objectContaining({
+          headers: expect.objectContaining({ Authorization: 'Bearer ghp_testtoken' }),
+        }),
+      );
+    });
   });
 });

@@ -393,10 +393,11 @@ describe('useThemeStore', () => {
 
       expect(store.glowReach).toBe(GLOW_REACH_DEFAULT)
       expect(root.style.getPropertyValue('--glow-reach')).toBe(String(GLOW_REACH_DEFAULT / 100))
-      expect(root.getAttribute('data-glow')).toBe('on')
+      expect(root.getAttribute('data-glow')).toBe('off')
 
       store.setGlowReach(150)
       expect(root.style.getPropertyValue('--glow-reach')).toBe('1.5')
+      expect(root.getAttribute('data-glow')).toBe('on')
 
       store.setGlowReach(0)
       expect(root.getAttribute('data-glow')).toBe('off')
@@ -416,14 +417,14 @@ describe('useThemeStore', () => {
       expect(store.glowReach).toBe(0)
     })
 
-    it('paints Galaxy by default and stores the chosen glow texture', async () => {
+    it('paints no texture by default and stores the chosen glow texture', async () => {
       setActivePinia(createPinia())
       const store = useThemeStore()
       const root = document.documentElement
 
       expect(store.glowTexture).toBe(DEFAULT_GLOW_TEXTURE)
-      expect(DEFAULT_GLOW_TEXTURE).toBe('galaxy')
-      expect(root.getAttribute('data-glow-texture')).toBe('galaxy')
+      expect(DEFAULT_GLOW_TEXTURE).toBe('none')
+      expect(root.getAttribute('data-glow-texture')).toBe('none')
 
       store.setGlowTexture('milky-way')
       expect(root.getAttribute('data-glow-texture')).toBe('milky-way')

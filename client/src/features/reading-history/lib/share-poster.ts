@@ -1,4 +1,5 @@
-import { BRAND_GALAXY, BRAND_WORDMARK } from '@/lib/brand-mark'
+import { PRODUCT_IDENTITY } from '@bookorbit/types'
+import { BRAND_MARK } from '@/lib/brand-mark'
 
 export type PosterShape = 'square' | 'story' | 'wide'
 export type PosterLook = 'dark' | 'light'
@@ -112,31 +113,27 @@ export function fitTiles(count: number, width: number, height: number, gap: numb
 
 /** The sidebar's wordmark, right-aligned and centred on `centerY`. */
 function drawBrand(ctx: CanvasRenderingContext2D, style: PosterStyle, ink: string, right: number, centerY: number) {
-  const height = 30
-  const unit = height / BRAND_WORDMARK.height
-  ctx.save()
-  ctx.translate(right - BRAND_WORDMARK.width * unit, centerY - height / 2)
-  ctx.scale(unit, unit)
-  ctx.fillStyle = ink
-  ctx.fill(new Path2D(BRAND_WORDMARK.book))
-  ctx.fillStyle = style.accent
-  ctx.fill(new Path2D(BRAND_WORDMARK.rbit))
+  const fontSize = 30
+  const markSize = 34
+  const gap = 12
 
-  const { x, y, size } = BRAND_WORDMARK.galaxy
-  ctx.translate(x, y)
-  ctx.scale(size / 24, size / 24)
-  ctx.strokeStyle = style.accent
-  ctx.lineWidth = BRAND_GALAXY.armStroke
-  ctx.lineJoin = 'round'
-  for (const arm of BRAND_GALAXY.arms) {
-    const path = new Path2D(arm)
-    ctx.fill(path)
-    ctx.stroke(path)
+  ctx.save()
+  ctx.font = font(600, fontSize, style.serif)
+  ctx.textAlign = 'right'
+  ctx.textBaseline = 'middle'
+  ctx.fillStyle = ink
+  ctx.fillText(PRODUCT_IDENTITY.name, right, centerY)
+  const textWidth = ctx.measureText(PRODUCT_IDENTITY.name).width
+
+  const scale = markSize / 24
+  ctx.translate(right - textWidth - gap - markSize, centerY - markSize / 2)
+  ctx.scale(scale, scale)
+  ctx.fillStyle = ink
+  for (const page of BRAND_MARK.pages) {
+    ctx.fill(new Path2D(page))
   }
-  ctx.fillStyle = style.look === 'dark' ? ink : style.accent
-  ctx.beginPath()
-  ctx.arc(12, 12, BRAND_GALAXY.coreRadius, 0, Math.PI * 2)
-  ctx.fill()
+  ctx.fillStyle = style.accent
+  ctx.fill(new Path2D(BRAND_MARK.spine))
   ctx.restore()
 }
 

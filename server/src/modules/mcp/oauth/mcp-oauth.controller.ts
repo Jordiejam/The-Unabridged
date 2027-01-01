@@ -2,6 +2,7 @@ import { Controller, Get, Header, HttpCode, HttpStatus, NotFoundException, Post,
 import { Throttle } from '@nestjs/throttler';
 import type { FastifyRequest } from 'fastify';
 import { z } from 'zod';
+import { PRODUCT_IDENTITY } from '@bookorbit/types';
 
 import { Public } from '../../../common/decorators/public.decorator';
 import { McpSettingsService } from '../mcp-settings.service';
@@ -32,7 +33,7 @@ export class McpDiscoveryController {
     await this.assertVisible();
     return {
       resource: this.settings.url,
-      resource_name: 'BookOrbit',
+      resource_name: PRODUCT_IDENTITY.name,
       authorization_servers: [this.settings.issuer],
       bearer_methods_supported: ['header'],
       scopes_supported: [MCP_SCOPE],

@@ -1,6 +1,7 @@
 import { HttpException, Inject, Injectable, Logger } from '@nestjs/common';
 import type { ConfigType } from '@nestjs/config';
 import { McpServer } from '@modelcontextprotocol/server';
+import { PRODUCT_IDENTITY } from '@bookorbit/types';
 
 import { apiKeyCredentialOf, type RequestUser } from '../../common/types/request-user';
 import { sanitizeLogValue } from '../../common/utils/log-sanitize.utils';
@@ -12,7 +13,7 @@ import { LibraryTools } from './tools/library.tools';
 import { PersonalTools } from './tools/personal.tools';
 
 const INSTRUCTIONS = [
-  "This server reads one person's BookOrbit library: their books, what they are reading and listening to, and what they have finished.",
+  `This server reads one person's ${PRODUCT_IDENTITY.name} library: their books, what they are reading and listening to, and what they have finished.`,
   'Nothing here can be changed. Every result covers only the libraries this connection may see, so a book that is not found may still exist.',
   'Reading and listening positions are separate. An ebook position and an audiobook position in the same book are not converted into each other.',
   'A missing or null value means it is not recorded. It never means zero. Say so instead of guessing.',
@@ -41,7 +42,7 @@ export class McpServerFactory {
   create(user: RequestUser): McpServer {
     const sharePersonal = apiKeyCredentialOf(user)?.sharePersonal === true;
     const server = new McpServer(
-      { name: 'bookorbit', title: 'BookOrbit', version: this.app.version },
+      { name: 'the-unabridged', title: PRODUCT_IDENTITY.name, version: this.app.version },
       { instructions: [...INSTRUCTIONS, ...(sharePersonal ? [] : [NO_PERSONAL])].join('\n') },
     );
     for (const group of [this.library, this.activity, this.personal]) {
@@ -84,7 +85,7 @@ export class McpServerFactory {
         return textResult(err.message, true);
       }
       this.logger.error(`${failure} error="${sanitizeLogValue(err instanceof Error ? err.message : String(err))}" - MCP tool failed`);
-      return textResult('BookOrbit could not answer this. Try again later.', true);
+      return textResult(`${PRODUCT_IDENTITY.name} could not answer this. Try again later.`, true);
     }
   }
 }

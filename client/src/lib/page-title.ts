@@ -1,4 +1,6 @@
-export const APP_TITLE = 'BookOrbit'
+import { PRODUCT_IDENTITY } from '@bookorbit/types'
+
+export const APP_TITLE = PRODUCT_IDENTITY.name
 
 export function formatPageTitle(leaf: string | null | undefined): string {
   const trimmed = (leaf ?? '').trim()
